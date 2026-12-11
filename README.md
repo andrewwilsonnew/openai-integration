@@ -4,6 +4,8 @@ An agent that reads the news for a watchlist and tells a portfolio manager what 
 
 Built with the OpenAI Agents SDK (Responses API) calling tools on an MCP server, a React front end, and an eval suite that gates changes.
 
+![Briefing for NVDA on live Finnhub data: two negative stories, each with a verified quote from the source](docs/screenshot-nvda.png)
+
 ```
 React (Vite) ──► Agent API (Hono) ──► OpenAI Agents SDK ──► Responses API
                       │                      │
