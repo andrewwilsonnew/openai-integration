@@ -47,7 +47,7 @@ export function createNewsServer(provider: NewsProvider): McpServer {
     },
     async ({ ticker }) => {
       const quote = await provider.getQuote(ticker);
-      return quote ? ok(quote) : notFound(`No quote found for ticker ${ticker}.`);
+      return quote ? ok(QuoteOut.parse(quote)) : notFound(`No quote found for ticker ${ticker}.`);
     },
   );
 
@@ -66,7 +66,8 @@ export function createNewsServer(provider: NewsProvider): McpServer {
       outputSchema: z.object({ articles: z.array(SummaryOut) }),
       annotations: readOnly,
     },
-    async ({ query, days }) => ok({ articles: await provider.searchNews(query, days) }),
+    // Parsing strips any extra fields a provider returns; the client rejects results that do not match outputSchema.
+    async ({ query, days }) => ok({ articles: z.array(SummaryOut).parse(await provider.searchNews(query, days)) }),
   );
 
   server.registerTool(
@@ -80,7 +81,7 @@ export function createNewsServer(provider: NewsProvider): McpServer {
     },
     async ({ id }) => {
       const article = await provider.getArticle(id);
-      return article ? ok(article) : notFound(`No article with id ${id}.`);
+      return article ? ok(ArticleOut.parse(article)) : notFound(`No article with id ${id}.`);
     },
   );
 

@@ -9,6 +9,7 @@ interface ServerConfig {
 }
 
 const DEMO_TICKERS = ["HLVN", "MRDW", "QBRK", "CRVT"];
+const LIVE_TICKERS = ["AAPL", "MSFT", "NVDA", "JPM"];
 
 export function App() {
   const [config, setConfig] = useState<ServerConfig | null>(null);
@@ -21,7 +22,10 @@ export function App() {
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
-      .then(setConfig)
+      .then((c: ServerConfig) => {
+        setConfig(c);
+        if (c.newsMode === "live") setTickers(LIVE_TICKERS);
+      })
       .catch(() => setError("Can't reach the API. Is `npm run dev` running?"));
   }, []);
 

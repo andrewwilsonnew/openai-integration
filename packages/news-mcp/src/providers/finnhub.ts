@@ -61,7 +61,8 @@ export class FinnhubProvider implements NewsProvider {
         body: n.summary,
       };
       this.seen.set(article.id, article);
-      return { ...article, snippet: snippet(n.summary) };
+      const { body: _body, ...summary } = article;
+      return { ...summary, snippet: snippet(n.summary) };
     });
   }
 

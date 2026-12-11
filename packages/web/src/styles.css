@@ -37,7 +37,7 @@ button.primary:disabled { opacity: 0.6; cursor: progress; }
 .banner.warn { border-color: var(--mixed); color: var(--mixed); }
 .banner.error { border-color: var(--down); color: var(--down); }
 .status { color: var(--muted); font-size: 14px; }
-.holdings { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.holdings { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .holding { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
 .holding > header { display: flex; justify-content: space-between; align-items: baseline; }
 .holding h2 { margin: 0; font-size: 20px; }

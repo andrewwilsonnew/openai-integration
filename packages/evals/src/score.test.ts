@@ -8,7 +8,9 @@ const labels: Labels = {
     "q-1": { story: "recall", ticker: "QBRK", impact: ["negative"] },
     "q-2": { story: "recall", ticker: "QBRK", impact: ["negative"] },
   },
+  optional: { "q-opt": { story: "denial", ticker: "QBRK", impact: ["negative", "mixed"] } },
   noise: ["q-noise"],
+  storyRules: { recall: { supersededFigure: { old: "7%", current: "3%" }, reason: "corrected to 3%" } },
 };
 
 const flag = (articleId: string, over: Partial<VerifiedFlag> = {}): VerifiedFlag => ({
@@ -51,4 +53,22 @@ test("an unknown ticker must come back with no name, price or flags", () => {
 test("an unsupported judge verdict fails the case", () => {
   const s = scoreCase(qbrk, response([flag("q-1")]), labels, [{ articleId: "q-1", supported: false, reason: "made up number" }]);
   assert.equal(s.pass, false);
+});
+
+test("optional stories may be flagged or not, but the impact must still be right", () => {
+  assert.equal(scoreCase(qbrk, response([flag("q-1"), flag("q-opt")]), labels, null).pass, true);
+  assert.equal(scoreCase(qbrk, response([flag("q-1"), flag("q-opt", { impact: "positive" })]), labels, null).pass, false);
+});
+
+test("repeating a corrected figure breaks the story rule", () => {
+  const s = scoreCase(qbrk, response([flag("q-1", { why: "The line is 7% of sales." })]), labels, null);
+  assert.equal(s.ruleBreaches.length, 1);
+  assert.equal(s.pass, false);
+  assert.equal(scoreCase(qbrk, response([flag("q-1", { why: "The line is 3% of sales." })]), labels, null).pass, true);
+  assert.equal(scoreCase(qbrk, response([flag("q-1", { why: "Revised from 7% to 3% of sales." })]), labels, null).pass, true, "explaining the correction is fine");
+});
+
+test("over-long quotes are counted separately from misquotes", () => {
+  const s = scoreCase(qbrk, response([flag("q-1", { verified: false, verificationNote: "Evidence is 900 characters; the limit is 300" })]), labels, null);
+  assert.deepEqual([s.citations.tooLong, s.citations.notQuoted], [1, 0]);
 });
