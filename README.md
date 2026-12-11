@@ -35,6 +35,15 @@ For each ticker the agent gets a quote, searches the last 7 days of news, reads 
 
 The model is not trusted with links or citations. After the run, the API fetches each cited article from the MCP server itself, checks that the evidence quote appears verbatim and is short enough (300 characters) to pinpoint the claim, and takes the URL and source from the article rather than the model. While the agent works, the UI shows each tool call as it happens, streamed from the API as server-sent events (`POST /api/briefing/stream`). When it finishes, the UI shows which quotes were verified and lists every tool call the agent made.
 
+## How this differs from the Agents SDK's financial research example
+
+The Agents SDK ships a [financial research agent](https://github.com/openai/openai-agents-js/tree/main/examples/financial-research-agent) that plans web searches, calls sub-analyst agents and writes a report, which a verifier agent then reviews. That example shows how to orchestrate several agents. This project asks a different question: can you trust what one agent tells you about the news, and how would you know?
+
+- **Correctness is measured, not self-assessed.** The agent runs against a fictional market with labelled ground truth for every story. That market includes prompt injections, corrected and disputed figures, a rumour confirmed later and keyword-search noise. Each run is scored on what it should and should not have flagged ([Evals](#evals)).
+- **Citations are checked by code, not by another model.** Every quote must appear word for word in the MCP server's copy of the article, and URLs come from the server, never from the model.
+- **The LLM judges are themselves checked.** The grounding judge sees exactly what the agent saw, including search snippets. The dispute judge is tested against hand-labelled examples before its verdicts count.
+- **Tools sit behind MCP**, so the same server runs locally, as a child process, or on Cloudflare Workers, where OpenAI calls it directly.
+
 ## Packages
 
 | Package | What it is |
