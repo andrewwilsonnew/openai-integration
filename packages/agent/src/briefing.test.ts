@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MAX_EVIDENCE_CHARS, checkEvidence, describeToolCall, evidenceInText, rememberHeadlines } from "./briefing.ts";
+import { MAX_EVIDENCE_CHARS, checkEvidence, describeToolCall, evidenceInText, rememberHeadlines, toolCallOf } from "./briefing.ts";
 
 const body = "The company said the affected customers accounted for about 18% of revenue in the last fiscal year.";
 
@@ -37,4 +37,18 @@ test("headlines are collected from a plain JSON string too", () => {
   const headlines = new Map<string, string>();
   rememberHeadlines(JSON.stringify({ articles: [{ id: "a", headline: "Quote \"marks\" survive" }] }), headlines);
   assert.equal(headlines.get("a"), 'Quote "marks" survive');
+});
+
+test("hosted MCP calls are traced by the MCP tool's own name and arguments", () => {
+  const output = JSON.stringify({ ticker: "HLVN" });
+  const hosted = (providerData: Record<string, unknown>) =>
+    ({ type: "hosted_tool_call", name: "mcp_call", output, providerData }) as Parameters<typeof toolCallOf>[0];
+  assert.deepEqual(toolCallOf(hosted({ type: "mcp_call", name: "get_quote", arguments: '{"ticker":"HLVN"}' })), {
+    name: "get_quote",
+    arguments: '{"ticker":"HLVN"}',
+    output,
+  });
+  assert.equal(toolCallOf(hosted({ type: "mcp_list_tools" })), undefined);
+  const local = { type: "function_call", name: "search_news", arguments: "{}", callId: "c1" } as Parameters<typeof toolCallOf>[0];
+  assert.deepEqual(toolCallOf(local), { name: "search_news", arguments: "{}" });
 });
