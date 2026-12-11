@@ -168,25 +168,35 @@ export function describeToolCall(name: string, args: string, headlines: Readonly
   }
 }
 
-/** Collect id → headline from a search_news result, whatever shape the SDK hands it over in. */
-export function rememberHeadlines(output: unknown, headlines: Map<string, string>) {
+/**
+ * Calls `onObject` for every object inside a tool output, unwrapping JSON strings, arrays, MCP text content
+ * and search results' `articles`, whatever shape the SDK hands the output over in.
+ */
+export function visitToolOutput(output: unknown, onObject: (o: Record<string, unknown>) => void) {
   const visit = (value: unknown): void => {
     if (typeof value === "string") {
       try {
         visit(JSON.parse(value));
       } catch {
-        // Not JSON: nothing to collect.
+        // Not JSON: nothing inside.
       }
     } else if (Array.isArray(value)) {
       value.forEach(visit);
     } else if (value && typeof value === "object") {
       const o = value as Record<string, unknown>;
-      if (typeof o.id === "string" && typeof o.headline === "string") headlines.set(o.id, o.headline);
+      onObject(o);
       if (o.type === "text" && typeof o.text === "string") visit(o.text); // MCP text content
       if (Array.isArray(o.articles)) visit(o.articles);
     }
   };
   visit(output);
+}
+
+/** Collect id → headline from a search_news result. */
+export function rememberHeadlines(output: unknown, headlines: Map<string, string>) {
+  visitToolOutput(output, (o) => {
+    if (typeof o.id === "string" && typeof o.headline === "string") headlines.set(o.id, o.headline);
+  });
 }
 
 function toTrace(items: RunItem[]): ToolCallTrace[] {

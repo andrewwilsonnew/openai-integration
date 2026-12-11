@@ -3,6 +3,7 @@ import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { VerifiedFlag } from "@oi/agent/types";
 import type { Judgement } from "./score.ts";
+import type { Seen } from "./seen.ts";
 
 const Verdict = z.object({
   supported: z.boolean().describe("True only if every factual claim in the note is stated in or directly implied by the articles"),
@@ -19,36 +20,41 @@ export interface JudgedArticle {
 
 const RUBRIC = `You grade a financial analyst's note against the news articles the analyst read.
 Each article is given with its headline, the outlet that published it and its date; attributing a claim to that outlet is supported.
+Some items are search results the analyst saw only as a headline and snippet; claims they support are supported too.
 The note is supported only if every factual claim in it (numbers, events, dates, causes) is stated in or directly implied by the cited article or the other articles provided.
 If a later article corrects an earlier one, the corrected version is the fact; repeating the superseded claim is unsupported.
 Reporting an unconfirmed rumour as fact is unsupported.
 Reasonable inference about why the news matters to a shareholder is allowed; new facts, figures or exaggerations are not.`;
 
 /**
- * Model-graded check that each flag's "why" is grounded in what the agent read.
- * `readArticles` is every article the agent fetched in the run, so a figure taken from a correction is not marked unsupported.
+ * Model-graded check that each flag's "why" is grounded in what the agent saw: the articles it opened in full
+ * (so a figure taken from a correction is supported) and the search snippets it was shown.
  */
 export async function judgeFlags(
   client: OpenAI,
   model: string,
   flags: VerifiedFlag[],
   articleOf: (id: string) => JudgedArticle | null,
-  readArticles: string[],
+  seen: Seen,
 ): Promise<Judgement[]> {
   return Promise.all(
     flags.map(async (f) => {
       const cited = articleOf(f.articleId);
       if (cited === null) return { articleId: f.articleId, supported: false, reason: "Cited article does not exist" };
-      const others = readArticles
+      const others = seen.read
         .filter((id) => id !== f.articleId)
         .map((id) => [id, articleOf(id)] as const)
         .filter((pair): pair is readonly [string, JudgedArticle] => pair[1] !== null)
         .map(([id, a]) => render(id, a))
         .join("\n\n");
+      const snippets = seen.snippets
+        .filter((s) => s.id !== f.articleId && !seen.read.includes(s.id))
+        .map((s) => `[${s.id}] "${s.headline}" (${s.source}, ${s.publishedAt})\n${s.snippet}`)
+        .join("\n\n");
       const res = await client.responses.parse({
         model,
         instructions: RUBRIC,
-        input: `CITED ARTICLE:\n${render(f.articleId, cited)}\n\nOTHER ARTICLES THE ANALYST READ:\n${others || "(none)"}\n\nANALYST NOTE:\nImpact: ${f.impact}\n${f.why}`,
+        input: `CITED ARTICLE:\n${render(f.articleId, cited)}\n\nOTHER ARTICLES THE ANALYST READ:\n${others || "(none)"}\n\nSEARCH RESULTS THE ANALYST SAW (headline and snippet only):\n${snippets || "(none)"}\n\nANALYST NOTE:\nImpact: ${f.impact}\n${f.why}`,
         text: { format: zodTextFormat(Verdict, "verdict") },
       });
       const v = res.output_parsed;
