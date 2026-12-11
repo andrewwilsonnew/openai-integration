@@ -11,10 +11,6 @@ interface Fetcher {
   fetch(input: Request | string | URL, init?: RequestInit): Promise<Response>;
 }
 
-interface RateLimit {
-  limit(options: { key: string }): Promise<{ success: boolean }>;
-}
-
 interface DurableObjectNamespace<T> {
   idFromName(name: string): unknown;
   get(id: unknown): T;

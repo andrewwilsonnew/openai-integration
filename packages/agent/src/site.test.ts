@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSite, takeOne } from "./site.ts";
+import { createSite, SlidingWindow, takeOne } from "./site.ts";
 
 const ok = (name: string) => ({ fetch: async () => new Response(name) });
 
@@ -74,4 +74,30 @@ test("the daily count resets each UTC day", async () => {
   assert.equal(await takeOne(store, 2, day1), false);
   assert.equal(await takeOne(store, 2, new Date("2026-12-12T00:00:01Z")), true);
   assert.deepEqual(Object.fromEntries(counts), { "2026-12-11": 2, "2026-12-12": 1 });
+});
+
+test("the per-address limit is exact: the 4th briefing in a minute is refused, per address", () => {
+  const window = new SlidingWindow(60_000);
+  const t0 = 1_000_000;
+  for (let i = 0; i < 3; i++) assert.equal(window.allow("a", 3, t0 + i * 1000), true);
+  assert.equal(window.allow("a", 3, t0 + 3000), false);
+  assert.equal(window.allow("a", 3, t0 + 59_999), false, "still inside the minute");
+  assert.equal(window.allow("b", 3, t0 + 3000), true, "other addresses are unaffected");
+});
+
+test("refused attempts don't count, so a client is let back in once its oldest briefing leaves the window", () => {
+  const window = new SlidingWindow(60_000);
+  const t0 = 1_000_000;
+  for (let i = 0; i < 3; i++) window.allow("a", 3, t0 + i * 1000);
+  for (let i = 0; i < 50; i++) assert.equal(window.allow("a", 3, t0 + 10_000 + i), false);
+  assert.equal(window.allow("a", 3, t0 + 60_001), true, "the briefing at t0 has left the window");
+  assert.equal(window.allow("a", 3, t0 + 60_002), false, "the ones at t0+1s and t0+2s still count");
+});
+
+test("addresses with no recent briefings are forgotten once there are many", () => {
+  const window = new SlidingWindow(60_000);
+  for (let i = 0; i <= 10_000; i++) window.allow(`old-${i}`, 3, 0);
+  assert.equal(window.size, 10_001);
+  window.allow("new", 3, 120_000);
+  assert.equal(window.size, 1);
 });

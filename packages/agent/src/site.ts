@@ -50,6 +50,35 @@ async function startsABriefing(request: Request) {
   ).success;
 }
 
+/**
+ * At most `limit` hits per key in any `windowMs`, counted exactly. Refused attempts don't count, so a client that
+ * keeps retrying is let back in once its earlier briefings are older than the window. Keys with no recent hits are
+ * dropped once there are many of them, so memory stays bounded.
+ */
+export class SlidingWindow {
+  private readonly hits = new Map<string, number[]>();
+
+  constructor(private readonly windowMs: number) {}
+
+  allow(key: string, limit: number, now = Date.now()): boolean {
+    const since = now - this.windowMs;
+    const recent = (this.hits.get(key) ?? []).filter((t) => t > since);
+    const allowed = recent.length < limit;
+    if (allowed) recent.push(now);
+    this.hits.set(key, recent);
+    if (this.hits.size > 10_000) this.forgetBefore(since);
+    return allowed;
+  }
+
+  get size() {
+    return this.hits.size;
+  }
+
+  private forgetBefore(since: number) {
+    for (const [key, times] of this.hits) if (times.every((t) => t <= since)) this.hits.delete(key);
+  }
+}
+
 /** A counter per UTC day: the logic of the daily cap, independent of where the count is stored. */
 export async function takeOne(
   store: { get(key: string): Promise<number | undefined>; put(key: string, value: number): Promise<void> },

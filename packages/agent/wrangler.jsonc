@@ -15,12 +15,17 @@
   "vars": {
     "MCP_URL": "https://market-news-mcp.junocube.workers.dev/mcp",
     "OPENAI_MODEL": "gpt-6.2-sol",
-    "DAILY_BRIEFINGS": "50"
+    "DAILY_BRIEFINGS": "50",
+    "BRIEFINGS_PER_MINUTE": "3"
   },
   // OPENAI_API_KEY and MCP_TOKEN are secrets: npx wrangler secret put <NAME>
   // "remote": wrangler dev uses the deployed MCP Worker too, so the token matches production.
   "services": [{ "binding": "MCP", "service": "market-news-mcp", "remote": true }],
-  "ratelimits": [{ "name": "BRIEFING_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }],
-  "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "DailyBudget" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DailyBudget"] }]
+  // Both limits live in one Durable Object so they are exact. (Workers rate limiting was tried first: it is approximate
+  // and let 25 of 26 rapid requests from one address through.)
+  "durable_objects": { "bindings": [{ "name": "LIMITS", "class_name": "DemoLimits" }] },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DailyBudget"] },
+    { "tag": "v2", "renamed_classes": [{ "from": "DailyBudget", "to": "DemoLimits" }] }
+  ]
 }

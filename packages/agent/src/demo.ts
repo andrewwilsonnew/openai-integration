@@ -9,13 +9,14 @@ export interface DemoEnv {
   ASSETS: Fetcher;
   /** Service binding to the market-news-mcp Worker. */
   MCP: Fetcher;
-  BRIEFING_RATE_LIMIT: RateLimit;
-  BUDGET: DurableObjectNamespace<{ take(limit: number): Promise<boolean> }>;
+  /** The DemoLimits Durable Object: briefings per address per minute, and per day. */
+  LIMITS: DurableObjectNamespace<{ allow(address: string, perMinute: number): Promise<boolean>; take(limit: number): Promise<boolean> }>;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
   MCP_URL: string;
   MCP_TOKEN?: string;
   DAILY_BRIEFINGS?: string;
+  BRIEFINGS_PER_MINUTE?: string;
 }
 
 /**
@@ -33,7 +34,9 @@ export function createDemo(env: DemoEnv, generate: typeof generateBriefing = gen
     mcpFetch: (input: Request | string | URL, init?: RequestInit) => env.MCP.fetch(input, init),
     mcpPerRun: true,
   });
-  const limit = Number(env.DAILY_BRIEFINGS ?? 50);
+  const perDay = Number(env.DAILY_BRIEFINGS ?? 50);
+  const perMinute = Number(env.BRIEFINGS_PER_MINUTE ?? 3);
+  const limits = () => env.LIMITS.get(env.LIMITS.idFromName("site"));
   return createSite({
     api: createApi({
       generate,
@@ -45,7 +48,7 @@ export function createDemo(env: DemoEnv, generate: typeof generateBriefing = gen
       }),
     }),
     assets: env.ASSETS,
-    allow: async (key) => (await env.BRIEFING_RATE_LIMIT.limit({ key })).success,
-    takeFromBudget: () => env.BUDGET.get(env.BUDGET.idFromName("site")).take(limit),
+    allow: (address) => limits().allow(address, perMinute),
+    takeFromBudget: () => limits().take(perDay),
   });
 }
