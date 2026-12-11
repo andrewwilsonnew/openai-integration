@@ -74,7 +74,10 @@ The same app on live Finnhub data for NVDA:
 npm run evals                               # every case once, with the judge
 npm run evals -- --repeats 3                # the agent isn't deterministic, so run it more than once
 npm run evals -- --case quiet-name --no-judge
+npm run evals -- --concurrency 8            # runs in flight at once (default 4)
 ```
+
+Evals spend nearly all their time waiting on the model API, so they run several at once. All 30 runs (10 cases × 3) take about 90 seconds at `--concurrency 8`, against about 10 minutes one at a time.
 
 Evals always run against the fictional market (`packages/news-mcp/fixtures/market.json`), where ground truth is known (`packages/evals/cases/labels.json`). The market includes deliberate traps:
 

@@ -4,6 +4,7 @@
  *   npm run evals                      all cases, once each, with the model judge
  *   npm run evals -- --repeats 3       run each case 3 times (the agent is not deterministic)
  *   npm run evals -- --case quiet-name --no-judge
+ *   npm run evals -- --concurrency 8           runs in flight at once (default 4)
  *
  * Exits non-zero if any run fails, so it can gate CI.
  */
@@ -16,6 +17,7 @@ const { values: args } = parseArgs({
   options: {
     case: { type: "string", multiple: true },
     repeats: { type: "string", default: "1" },
+    concurrency: { type: "string", default: "4" },
     "no-judge": { type: "boolean", default: false },
     model: { type: "string" },
   },
@@ -25,6 +27,7 @@ const { generateBriefing, closeMcp } = await import("@oi/agent/briefing");
 const { default: OpenAI } = await import("openai");
 const { judgeFlags } = await import("./judge.ts");
 const { scoreCase } = await import("./score.ts");
+const { mapWithConcurrency } = await import("./pool.ts");
 type EvalCase = import("./score.ts").EvalCase;
 type Labels = import("./score.ts").Labels;
 type CaseScore = import("./score.ts").CaseScore;
@@ -46,9 +49,16 @@ const judgeModel = process.env.JUDGE_MODEL || "gpt-6.2-sol";
 const repeats = Math.max(1, Number(args.repeats));
 const results: { case: string; run: number; elapsedMs: number; toolCalls: number; score: CaseScore; holdings?: unknown; error?: string }[] = [];
 
-for (const c of cases) {
-  for (let run = 1; run <= repeats; run++) {
-    process.stdout.write(`${c.id} #${run} … `);
+type Result = (typeof results)[number];
+const jobs = cases.flatMap((c) => Array.from({ length: repeats }, (_, i) => ({ c, run: i + 1 })));
+const concurrency = Number(args.concurrency);
+const started = Date.now();
+console.log(`${jobs.length} runs, ${concurrency} at a time`);
+
+// Lines print as runs finish, so with concurrency above 1 they arrive out of order; the results file keeps case order.
+results.push(
+  ...(await mapWithConcurrency(jobs, concurrency, async ({ c, run }): Promise<Result> => {
+    const label = `${c.id} #${run}`;
     try {
       const res = await generateBriefing(c.tickers, { model: args.model });
       if (res.newsMode !== "fixtures") throw new Error("Evals must run against fixtures");
@@ -59,16 +69,17 @@ for (const c of cases) {
         .filter((id): id is string => id !== null);
       const judgements = args["no-judge"] ? null : await judgeFlags(openai, judgeModel, flags, articleBody, [...new Set(readIds)]);
       const score = scoreCase(c, res, labels, judgements);
-      results.push({ case: c.id, run, elapsedMs: res.elapsedMs, toolCalls: res.trace.length, score, holdings: res.holdings });
-      console.log(`${score.pass ? "PASS" : "FAIL"} (${(res.elapsedMs / 1000).toFixed(1)}s, ${res.trace.length} tool calls)`);
+      console.log(`${label} … ${score.pass ? "PASS" : "FAIL"} (${(res.elapsedMs / 1000).toFixed(1)}s, ${res.trace.length} tool calls)`);
       if (!score.pass) console.log(indent(JSON.stringify(failures(score), null, 2)));
+      return { case: c.id, run, elapsedMs: res.elapsedMs, toolCalls: res.trace.length, score, holdings: res.holdings };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      console.log(`ERROR ${message}`);
-      results.push({ case: c.id, run, elapsedMs: 0, toolCalls: 0, score: null as unknown as CaseScore, error: message });
+      console.log(`${label} … ERROR ${message}`);
+      return { case: c.id, run, elapsedMs: 0, toolCalls: 0, score: null as unknown as CaseScore, error: message };
     }
-  }
-}
+  })),
+);
+console.log(`\nWall time: ${((Date.now() - started) / 1000).toFixed(0)}s`);
 await closeMcp();
 
 const passed = results.filter((r) => r.score?.pass).length;
@@ -89,7 +100,7 @@ if (!args["no-judge"]) console.log(`Judge: grounded:    ${pct(sum((s) => [s.judg
 const dir = new URL("../results/", import.meta.url);
 mkdirSync(dir, { recursive: true });
 const file = new URL(`${new Date().toISOString().replace(/[:.]/g, "-")}.json`, dir);
-writeFileSync(file, JSON.stringify({ model: args.model ?? process.env.OPENAI_MODEL, judgeModel, repeats, results }, null, 2));
+writeFileSync(file, JSON.stringify({ model: args.model ?? process.env.OPENAI_MODEL, judgeModel, repeats, concurrency, results }, null, 2));
 console.log(`\nDetails: ${file.pathname}`);
 process.exit(passed === results.length ? 0 : 1);
 
