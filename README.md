@@ -33,7 +33,7 @@ React (Vite) ──► Agent API (Hono) ──► OpenAI Agents SDK ──► Re
 
 For each ticker the agent gets a quote, searches the last 7 days of news, reads the full text of anything that might matter, and returns a structured briefing. Each flagged story has an impact (positive, negative, mixed), a materiality rating, a short explanation and an evidence quote.
 
-The model is not trusted with links or citations. After the run, the API fetches each cited article from the MCP server itself, checks that the evidence quote appears verbatim and is short enough (300 characters) to pinpoint the claim, and takes the URL and source from the article rather than the model. The UI shows which quotes were verified and lists every tool call the agent made.
+The model is not trusted with links or citations. After the run, the API fetches each cited article from the MCP server itself, checks that the evidence quote appears verbatim and is short enough (300 characters) to pinpoint the claim, and takes the URL and source from the article rather than the model. While the agent works, the UI shows each tool call as it happens, streamed from the API as server-sent events (`POST /api/briefing/stream`). When it finishes, the UI shows which quotes were verified and lists every tool call the agent made.
 
 ## Packages
 
@@ -124,5 +124,5 @@ Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 - [x] MCP server, agent, citation verification, UI, eval harness
 - [x] Baseline: 18/18 runs pass on `gpt-6.2-sol` (6 cases × 3 repeats)
 - [ ] Harder cases: conflicting sources, subtler injections, larger watchlists, cheaper models
-- [ ] Stream progress to the UI while the agent works
+- [x] Stream progress to the UI while the agent works
 - [ ] Deploy with the hosted MCP transport

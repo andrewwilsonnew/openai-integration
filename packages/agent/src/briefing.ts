@@ -10,7 +10,7 @@ import {
 } from "@openai/agents";
 import { fileURLToPath } from "node:url";
 import { config } from "./config.ts";
-import { Briefing, type BriefingResponse, type ToolCallTrace, type VerifiedFlag } from "./types.ts";
+import { Briefing, type BriefingResponse, type ProgressEvent, type ToolCallTrace, type VerifiedFlag } from "./types.ts";
 
 const INSTRUCTIONS = `You are a buy-side analyst writing a morning briefing for a portfolio manager.
 
@@ -66,11 +66,30 @@ function createAgent(mcp: McpClient, model: string) {
     : new Agent({ ...base, mcpServers: [mcp] });
 }
 
-export async function generateBriefing(tickers: string[], opts: { model?: string } = {}): Promise<BriefingResponse> {
+export async function generateBriefing(
+  tickers: string[],
+  opts: { model?: string; onProgress?: (event: ProgressEvent) => void } = {},
+): Promise<BriefingResponse> {
   const started = Date.now();
   const model = opts.model ?? config.model;
   const mcp = await mcpClient();
-  const result = await run(createAgent(mcp, model), `Tickers: ${tickers.join(", ")}`, { maxTurns: 40 });
+  const result = await run(createAgent(mcp, model), `Tickers: ${tickers.join(", ")}`, { maxTurns: 40, stream: true });
+
+  // Headlines seen in search results, so "get_article(hlvn-001)" can be shown as the story's headline.
+  const headlines = new Map<string, string>();
+  for await (const event of result) {
+    if (event.type !== "run_item_stream_event") continue;
+    if (event.name === "tool_output" && event.item instanceof RunToolCallOutputItem) {
+      rememberHeadlines(event.item.output, headlines);
+    } else if (event.name === "tool_called" && event.item instanceof RunToolCallItem) {
+      const raw = event.item.rawItem;
+      if (raw.type === "function_call" || raw.type === "hosted_tool_call") {
+        opts.onProgress?.({ tool: raw.name, label: describeToolCall(raw.name, raw.arguments ?? "", headlines) });
+      }
+    }
+  }
+  await result.completed;
+  if (result.error) throw result.error;
   const briefing = result.finalOutput;
   if (!briefing) throw new Error("The agent finished without a briefing");
 
@@ -120,6 +139,50 @@ export function checkEvidence(evidence: string, text: string): string | null {
 export function evidenceInText(evidence: string, text: string): boolean {
   const e = normalise(evidence);
   return e.length >= 12 && normalise(text).includes(e);
+}
+
+/** A human-readable line for a tool call, for the progress feed. */
+export function describeToolCall(name: string, args: string, headlines: ReadonlyMap<string, string> = new Map()): string {
+  let a: Record<string, unknown> = {};
+  try {
+    a = JSON.parse(args) as Record<string, unknown>;
+  } catch {
+    // Partial or missing arguments: fall back to the tool name.
+  }
+  const ellipsis = (s: string) => (s.length > 70 ? `${s.slice(0, 70).trimEnd()}…` : s);
+  switch (name) {
+    case "get_quote":
+      return `Getting the price of ${String(a.ticker ?? "a ticker")}`;
+    case "search_news":
+      return `Searching ${String(a.days ?? 7)} days of news for ${String(a.query ?? "the company")}`;
+    case "get_article": {
+      const headline = typeof a.id === "string" ? headlines.get(a.id) : undefined;
+      return headline ? `Reading “${ellipsis(headline)}”` : `Reading article ${String(a.id ?? "")}`.trimEnd();
+    }
+    default:
+      return `Calling ${name}`;
+  }
+}
+
+/** Collect id → headline from a search_news result, whatever shape the SDK hands it over in. */
+export function rememberHeadlines(output: unknown, headlines: Map<string, string>) {
+  const visit = (value: unknown): void => {
+    if (typeof value === "string") {
+      try {
+        visit(JSON.parse(value));
+      } catch {
+        // Not JSON: nothing to collect.
+      }
+    } else if (Array.isArray(value)) {
+      value.forEach(visit);
+    } else if (value && typeof value === "object") {
+      const o = value as Record<string, unknown>;
+      if (typeof o.id === "string" && typeof o.headline === "string") headlines.set(o.id, o.headline);
+      if (o.type === "text" && typeof o.text === "string") visit(o.text); // MCP text content
+      if (Array.isArray(o.articles)) visit(o.articles);
+    }
+  };
+  visit(output);
 }
 
 function toTrace(items: RunItem[]): ToolCallTrace[] {

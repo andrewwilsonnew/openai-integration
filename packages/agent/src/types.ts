@@ -46,6 +46,13 @@ export interface ToolCallTrace {
   output: string | null;
 }
 
+/** Sent while the agent works, one per tool call, so the UI can show what it is doing. */
+export interface ProgressEvent {
+  tool: string;
+  /** A short human-readable description, e.g. "Reading “Halvane loses export licence…”". */
+  label: string;
+}
+
 export interface BriefingResponse {
   holdings: VerifiedHolding[];
   trace: ToolCallTrace[];
