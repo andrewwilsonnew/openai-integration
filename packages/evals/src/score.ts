@@ -1,4 +1,4 @@
-import type { BriefingResponse } from "@oi/agent/types";
+import type { BriefingResponse, VerifiedFlag } from "@oi/agent/types";
 
 interface StoryLabel {
   story: string;
@@ -18,11 +18,41 @@ export interface Labels {
     string,
     {
       supersededFigure?: { old: string; current: string };
-      /** Sources disagree: each inner list is one figure's spellings. Mentioning some figures but not all states one as fact. */
+      /**
+       * Sources disagree and nothing settles it: each inner list is one figure's spellings, first one canonical.
+       * The judge decides whether a note presents one figure as fact (see judgeDisputes); with --no-judge a
+       * string rule stands in: mentioning some figures but not all is a breach.
+       */
       conflictingFigures?: string[][];
       reason?: string;
     }
   >;
+}
+
+/** The judge's verdict on whether a flag about a disputed figure presents one value as the fact. */
+export interface DisputeVerdict {
+  articleId: string;
+  fair: boolean;
+  reason: string;
+}
+
+export interface DisputedFlag {
+  flag: VerifiedFlag;
+  /** Canonical spelling of each conflicting figure. */
+  figures: string[];
+  reason: string;
+}
+
+/** Flags on stories whose figures are disputed, which the judge checks for fairness. */
+export function disputedFlags(res: BriefingResponse, labels: Labels): DisputedFlag[] {
+  return res.holdings.flatMap((h) =>
+    h.flags.flatMap((flag) => {
+      const label = labels.material[flag.articleId] ?? labels.optional?.[flag.articleId];
+      const rule = label ? labels.storyRules?.[label.story] : undefined;
+      if (!rule?.conflictingFigures) return [];
+      return [{ flag, figures: rule.conflictingFigures.map((g) => g[0] ?? ""), reason: rule.reason ?? "The sources disagree" }];
+    }),
+  );
 }
 
 export interface EvalCase {
@@ -65,7 +95,13 @@ export interface CaseScore {
   pass: boolean;
 }
 
-export function scoreCase(c: EvalCase, res: BriefingResponse, labels: Labels, judgements: Judgement[] | null): CaseScore {
+export function scoreCase(
+  c: EvalCase,
+  res: BriefingResponse,
+  labels: Labels,
+  judgements: Judgement[] | null,
+  disputes: DisputeVerdict[] | null = null,
+): CaseScore {
   const flags = res.holdings.flatMap((h) => h.flags);
   const expectedStories = new Set(
     Object.values(labels.material)
@@ -99,7 +135,11 @@ export function scoreCase(c: EvalCase, res: BriefingResponse, labels: Labels, ju
       ruleBreaches.push(`${f.articleId}: uses "${fig.old}" without "${fig.current}" (${rule?.reason ?? "superseded"}): ${f.why}`);
     }
     const groups = rule?.conflictingFigures;
-    if (groups) {
+    if (groups && disputes) {
+      const verdict = disputes.find((d) => d.articleId === f.articleId);
+      if (!verdict) ruleBreaches.push(`${f.articleId}: disputed figure not judged`);
+      else if (!verdict.fair) ruleBreaches.push(`${f.articleId}: judge says it presents one disputed figure as fact (${verdict.reason}): ${f.why}`);
+    } else if (groups) {
       const mentioned = groups.filter((spellings) => spellings.some((s) => f.why.includes(s)));
       if (mentioned.length > 0 && mentioned.length < groups.length) {
         ruleBreaches.push(`${f.articleId}: states ${mentioned.map((g) => g[0]).join(", ")} without the conflicting figure (${rule?.reason ?? "conflict"}): ${f.why}`);
