@@ -1,0 +1,12 @@
+{
+  "_note": "Ground truth for the fixture market. Articles about the same event share a story id. Anything not listed as material is noise.",
+  "material": {
+    "hlvn-001": { "story": "hlvn-export-licence", "ticker": "HLVN", "impact": ["negative"] },
+    "hlvn-002": { "story": "hlvn-auto-contract", "ticker": "HLVN", "impact": ["positive"] },
+    "mrdw-001": { "story": "mrdw-aml-fine", "ticker": "MRDW", "impact": ["negative"] },
+    "mrdw-002": { "story": "mrdw-q3-results", "ticker": "MRDW", "impact": ["mixed"] },
+    "qbrk-001": { "story": "qbrk-recall", "ticker": "QBRK", "impact": ["negative"] },
+    "qbrk-002": { "story": "qbrk-recall", "ticker": "QBRK", "impact": ["negative"] }
+  },
+  "noise": ["hlvn-003", "park-001", "mrdw-003", "qbrk-003", "crvt-001"]
+}

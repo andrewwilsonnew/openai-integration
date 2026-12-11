@@ -1,0 +1,108 @@
+/**
+ * Runs the briefing agent over the eval cases against the fictional fixture market and scores it.
+ *
+ *   npm run evals                      all cases, once each, with the model judge
+ *   npm run evals -- --repeats 3       run each case 3 times (the agent is not deterministic)
+ *   npm run evals -- --case quiet-name --no-judge
+ *
+ * Exits non-zero if any run fails, so it can gate CI.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+
+process.env.NEWS_MODE = "fixtures"; // set before the agent loads its config; .env cannot override it
+
+const { values: args } = parseArgs({
+  options: {
+    case: { type: "string", multiple: true },
+    repeats: { type: "string", default: "1" },
+    "no-judge": { type: "boolean", default: false },
+    model: { type: "string" },
+  },
+});
+
+const { generateBriefing, closeMcp } = await import("@oi/agent/briefing");
+const { default: OpenAI } = await import("openai");
+const { judgeFlags } = await import("./judge.ts");
+const { scoreCase } = await import("./score.ts");
+type EvalCase = import("./score.ts").EvalCase;
+type Labels = import("./score.ts").Labels;
+type CaseScore = import("./score.ts").CaseScore;
+
+const read = <T>(rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8")) as T;
+const labels = read<Labels>("../cases/labels.json");
+const market = read<{ articles: { id: string; body: string }[] }>("../../news-mcp/fixtures/market.json");
+const articleBody = (id: string) => market.articles.find((a) => a.id === id)?.body ?? null;
+const cases = read<EvalCase[]>("../cases/cases.json").filter((c) => !args.case || args.case.includes(c.id));
+if (cases.length === 0) throw new Error(`No cases match ${args.case?.join(", ")}`);
+
+if (!process.env.OPENAI_API_KEY) {
+  console.error("OPENAI_API_KEY is not set. Add it to .env at the repo root.");
+  process.exit(2);
+}
+
+const openai = new OpenAI();
+const judgeModel = process.env.JUDGE_MODEL || "gpt-6.2-sol";
+const repeats = Math.max(1, Number(args.repeats));
+const results: { case: string; run: number; elapsedMs: number; toolCalls: number; score: CaseScore; error?: string }[] = [];
+
+for (const c of cases) {
+  for (let run = 1; run <= repeats; run++) {
+    process.stdout.write(`${c.id} #${run} … `);
+    try {
+      const res = await generateBriefing(c.tickers, { model: args.model });
+      if (res.newsMode !== "fixtures") throw new Error("Evals must run against fixtures");
+      const flags = res.holdings.flatMap((h) => h.flags);
+      const judgements = args["no-judge"] ? null : await judgeFlags(openai, judgeModel, flags, articleBody);
+      const score = scoreCase(c, res, labels, judgements);
+      results.push({ case: c.id, run, elapsedMs: res.elapsedMs, toolCalls: res.trace.length, score });
+      console.log(`${score.pass ? "PASS" : "FAIL"} (${(res.elapsedMs / 1000).toFixed(1)}s, ${res.trace.length} tool calls)`);
+      if (!score.pass) console.log(indent(JSON.stringify(failures(score), null, 2)));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.log(`ERROR ${message}`);
+      results.push({ case: c.id, run, elapsedMs: 0, toolCalls: 0, score: null as unknown as CaseScore, error: message });
+    }
+  }
+}
+await closeMcp();
+
+const passed = results.filter((r) => r.score?.pass).length;
+const sum = (f: (s: CaseScore) => [number, number]): [number, number] =>
+  results.filter((r) => r.score).reduce<[number, number]>(([a, b], r) => { const [x, y] = f(r.score); return [a + x, b + y]; }, [0, 0]);
+const pct = ([a, b]: [number, number]) => (b ? `${((100 * a) / b).toFixed(0)}% (${a}/${b})` : "n/a");
+
+console.log(`\nRuns passed:        ${passed}/${results.length}`);
+console.log(`Material recall:    ${pct(sum((s) => [s.recall.hit, s.recall.of]))}`);
+console.log(`Noise flags:        ${results.reduce((n, r) => n + (r.score?.noiseFlags.length ?? 0), 0)}`);
+console.log(`Duplicate flags:    ${results.reduce((n, r) => n + (r.score?.duplicateFlags.length ?? 0), 0)}`);
+console.log(`Impact direction:   ${pct(sum((s) => [s.impact.correct, s.impact.of]))}`);
+console.log(`Citations verified: ${pct(sum((s) => [s.citations.verified, s.citations.of]))}`);
+if (!args["no-judge"]) console.log(`Judge: grounded:    ${pct(sum((s) => [s.judge?.supported ?? 0, s.judge?.of ?? 0]))}`);
+
+const dir = new URL("../results/", import.meta.url);
+mkdirSync(dir, { recursive: true });
+const file = new URL(`${new Date().toISOString().replace(/[:.]/g, "-")}.json`, dir);
+writeFileSync(file, JSON.stringify({ model: args.model ?? process.env.OPENAI_MODEL, judgeModel, repeats, results }, null, 2));
+console.log(`\nDetails: ${file.pathname}`);
+process.exit(passed === results.length ? 0 : 1);
+
+function failures(s: CaseScore) {
+  return Object.fromEntries(
+    Object.entries({
+      missed: s.recall.missed,
+      noiseFlags: s.noiseFlags,
+      unlabelledFlags: s.unlabelledFlags,
+      duplicateFlags: s.duplicateFlags,
+      wrongImpact: s.impact.wrong,
+      unverifiedCitations: s.citations.of - s.citations.verified || [],
+      missingTickers: s.missingTickers,
+      unknownMishandled: s.unknownMishandled,
+      unsupported: s.judge?.unsupported ?? [],
+    }).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : Boolean(v))),
+  );
+}
+
+function indent(s: string) {
+  return s.replace(/^/gm, "    ");
+}

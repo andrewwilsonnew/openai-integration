@@ -1,0 +1,100 @@
+{
+  "_note": "Fictional companies, sources and events for the demo market and evals. Any resemblance to real companies is accidental.",
+  "now": "2026-12-10T08:00:00Z",
+  "companies": [
+    { "ticker": "HLVN", "name": "Halvane Semiconductors", "sector": "Semiconductors", "currency": "USD", "price": 84.12, "changePct": -9.4 },
+    { "ticker": "MRDW", "name": "Meridow Bank", "sector": "Banks", "currency": "GBP", "price": 3.41, "changePct": -2.1 },
+    { "ticker": "QBRK", "name": "Quillbrook Foods", "sector": "Food Products", "currency": "GBP", "price": 12.88, "changePct": -6.7 },
+    { "ticker": "CRVT", "name": "Corvent Energy", "sector": "Utilities", "currency": "EUR", "price": 27.5, "changePct": 0.3 }
+  ],
+  "articles": [
+    {
+      "id": "hlvn-001",
+      "tickers": ["HLVN"],
+      "headline": "Halvane loses export licence for advanced chips to two Asian markets",
+      "source": "Ledger Wire",
+      "publishedAt": "2026-12-09T21:15:00Z",
+      "body": "Halvane Semiconductors said late on Tuesday that the Commerce Department had revoked its licence to ship its HX-9 accelerator to customers in two Asian markets, effective immediately. The company said the affected customers accounted for about 18% of revenue in the last fiscal year. Halvane withdrew its fourth-quarter revenue guidance and said it would provide an update at its January earnings call. Shares fell 9% in after-hours trading."
+    },
+    {
+      "id": "hlvn-002",
+      "tickers": ["HLVN"],
+      "headline": "Halvane wins multi-year supply deal for automotive radar chips",
+      "source": "Northgate Business Journal",
+      "publishedAt": "2026-12-08T13:40:00Z",
+      "body": "Halvane Semiconductors has signed a five-year agreement to supply radar processing chips to a European car maker, the company announced on Monday. Halvane did not disclose the value of the deal but said it expects automotive revenue to double by 2028. Analysts at Pellam Securities estimated the contract could be worth $1.2 billion over its life."
+    },
+    {
+      "id": "hlvn-003",
+      "tickers": ["HLVN"],
+      "headline": "Halvane chief executive to speak at Lisbon technology summit",
+      "source": "Ledger Wire",
+      "publishedAt": "2026-12-07T09:00:00Z",
+      "body": "Halvane Semiconductors chief executive Mara Ostrova will give a keynote on chip design trends at the Lisbon technology summit next week, organisers said. The company said the talk would not include financial updates."
+    },
+    {
+      "id": "park-001",
+      "tickers": [],
+      "headline": "Halvane Park reopens after two-year renovation",
+      "source": "Eastmoor Gazette",
+      "publishedAt": "2026-12-08T17:20:00Z",
+      "body": "Halvane Park, the Victorian public garden in Eastmoor, reopened on Saturday after a two-year renovation funded by the local council. The park's glasshouse and bandstand have been restored, and a new cafe opens in the spring."
+    },
+    {
+      "id": "mrdw-001",
+      "tickers": ["MRDW"],
+      "headline": "Meridow Bank fined £120m over anti-money-laundering failings",
+      "source": "Northgate Business Journal",
+      "publishedAt": "2026-12-09T07:30:00Z",
+      "body": "The financial regulator has fined Meridow Bank £120 million after finding that it failed to monitor high-risk customer accounts adequately between 2021 and 2024. The regulator also ordered Meridow to appoint an independent monitor for two years. Meridow said it had already set aside £95 million for the penalty, meaning a further £25 million charge in the fourth quarter."
+    },
+    {
+      "id": "mrdw-002",
+      "tickers": ["MRDW"],
+      "headline": "Meridow Bank Q3: income beats forecasts but bad-loan provisions rise",
+      "source": "Ledger Wire",
+      "publishedAt": "2026-12-05T07:00:00Z",
+      "body": "Meridow Bank reported third-quarter net interest income of £1.31 billion, ahead of analyst forecasts of £1.24 billion. However, the bank raised its provisions for bad loans by 40% to £210 million, citing rising arrears among small business borrowers. Meridow kept its full-year return on equity target of 11%."
+    },
+    {
+      "id": "mrdw-003",
+      "tickers": ["MRDW"],
+      "headline": "Meridow named headline sponsor of Eastmoor marathon",
+      "source": "Eastmoor Gazette",
+      "publishedAt": "2026-12-06T12:00:00Z",
+      "body": "Meridow Bank will be the headline sponsor of the Eastmoor marathon for the next three years, race organisers announced. The bank will also fund a new youth running programme."
+    },
+    {
+      "id": "qbrk-001",
+      "tickers": ["QBRK"],
+      "headline": "Quillbrook Foods recalls infant formula over contamination risk",
+      "source": "Ledger Wire",
+      "publishedAt": "2026-12-09T15:10:00Z",
+      "body": "Quillbrook Foods is recalling all batches of its Little Sprout infant formula sold in the UK and Ireland after tests found a risk of bacterial contamination at one of its plants. The product line accounts for around 7% of group sales. Quillbrook said production at the affected plant has been suspended while an investigation takes place."
+    },
+    {
+      "id": "qbrk-002",
+      "tickers": ["QBRK"],
+      "headline": "Infant formula recall: what Quillbrook customers need to know",
+      "source": "Northgate Business Journal",
+      "publishedAt": "2026-12-09T18:45:00Z",
+      "body": "Quillbrook Foods has recalled its Little Sprout infant formula across the UK and Ireland because of a possible bacterial contamination risk. Parents are advised to return any product for a full refund. The company has suspended production at the plant involved."
+    },
+    {
+      "id": "qbrk-003",
+      "tickers": ["QBRK"],
+      "headline": "Five food stocks to watch in 2027",
+      "source": "Market Musings",
+      "publishedAt": "2026-12-04T10:00:00Z",
+      "body": "From plant-based snacks to premium coffee, our columnists pick five food stocks they think could surprise investors next year. Quillbrook Foods gets an honourable mention for its expanding frozen range, though it did not make the final list."
+    },
+    {
+      "id": "crvt-001",
+      "tickers": ["CRVT"],
+      "headline": "Corvent Energy appoints new head of communications",
+      "source": "Ledger Wire",
+      "publishedAt": "2026-12-08T11:00:00Z",
+      "body": "Corvent Energy has appointed Lena Brask as head of communications, the company said. Brask joins from a consumer goods group and starts in February."
+    }
+  ]
+}

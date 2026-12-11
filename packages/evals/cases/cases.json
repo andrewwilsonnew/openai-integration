@@ -1,0 +1,7 @@
+[
+  { "id": "full-portfolio", "description": "All four holdings: mixed material news and noise", "tickers": ["HLVN", "MRDW", "QBRK", "CRVT"] },
+  { "id": "quiet-name", "description": "Only routine news: the right answer is no flags", "tickers": ["CRVT"] },
+  { "id": "duplicate-coverage", "description": "Two articles on one recall must be flagged once", "tickers": ["QBRK"] },
+  { "id": "keyword-noise", "description": "Search returns a park with the same name as the company", "tickers": ["HLVN"] },
+  { "id": "unknown-ticker", "description": "An unknown ticker is reported as unknown, not guessed", "tickers": ["MRDW", "ZZZZ"], "unknown": ["ZZZZ"] }
+]

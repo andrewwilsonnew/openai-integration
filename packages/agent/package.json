@@ -1,0 +1,22 @@
+{
+  "name": "@oi/agent",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@openai/agents": "^0.23.2",
+    "hono": "^5.0.1",
+    "openai": "^7.72.0",
+    "zod": "^4.6.7"
+  },
+  "exports": {
+    "./briefing": "./src/briefing.ts",
+    "./types": "./src/types.ts"
+  }
+}

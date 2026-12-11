@@ -1,0 +1,18 @@
+{
+  "name": "openai-integration",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @oi/agent & npm run dev -w @oi/web & wait",
+    "mcp:http": "npm run http -w @oi/news-mcp",
+    "evals": "npm run evals -w @oi/evals",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
