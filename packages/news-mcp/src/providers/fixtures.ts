@@ -29,7 +29,7 @@ export class FixtureProvider implements NewsProvider {
 
   async searchNews(query: string, days: number): Promise<ArticleSummary[]> {
     const company = this.market.companies.find((c) => c.ticker === query.trim().toUpperCase());
-    const terms = (company ? company.name.split(" ")[0]! : query).toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = (company?.name.split(" ")[0] ?? query).toLowerCase().split(/\s+/).filter(Boolean);
     const since = Date.parse(this.market.now) - days * DAY_MS;
     return this.market.articles
       .filter((a) => Date.parse(a.publishedAt) >= since && Date.parse(a.publishedAt) <= Date.parse(this.market.now))

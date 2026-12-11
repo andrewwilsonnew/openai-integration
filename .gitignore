@@ -3,3 +3,5 @@ dist/
 .env
 packages/evals/results/
 .DS_Store
+jscpd-report/
+coverage/

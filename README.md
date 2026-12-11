@@ -1,10 +1,22 @@
 # Portfolio News Briefing
 
+[![tests](https://github.com/andrewwilsonnew/openai-integration/actions/workflows/tests.yml/badge.svg)](https://github.com/andrewwilsonnew/openai-integration/actions/workflows/tests.yml)
+[![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/andrewwilsonnew/openai-integration/badges/coverage.json)](https://github.com/andrewwilsonnew/openai-integration/actions/workflows/tests.yml)
+[![lines of code](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/andrewwilsonnew/openai-integration/badges/loc.json)](packages)
+[![duplication](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/andrewwilsonnew/openai-integration/badges/duplication.json)](.jscpd.json)
+[![biome](https://img.shields.io/badge/lint-biome-60a5fa?logo=biome&logoColor=white)](https://biomejs.dev/)
+[![license](https://img.shields.io/github/license/andrewwilsonnew/openai-integration)](LICENSE)
+[![node](https://img.shields.io/badge/node-%E2%89%A522-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![typescript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![react](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![openai agents sdk](https://img.shields.io/badge/OpenAI_Agents_SDK-412991)](https://openai.github.io/openai-agents-js/)
+[![mcp](https://img.shields.io/badge/MCP-000000?logo=modelcontextprotocol&logoColor=white)](https://modelcontextprotocol.io/)
+
 An agent that reads the news for a watchlist and tells a portfolio manager what is material, with a verified quote from the source for every claim.
 
 Built with the OpenAI Agents SDK (Responses API) calling tools on an MCP server, a React front end, and an eval suite that gates changes.
 
-![Briefing for NVDA on live Finnhub data: two negative stories, each with a verified quote from the source](docs/screenshot-nvda.png)
+![Briefing for the four-company demo market: positive, negative and mixed stories with verified quotes, the corrected 3% recall figure, a denied takeover, and "Nothing material" for a quiet holding](docs/screenshot-demo.png)
 
 ```
 React (Vite) ──► Agent API (Hono) ──► OpenAI Agents SDK ──► Responses API
@@ -43,6 +55,10 @@ npm run dev                 # API on :8788, UI on http://localhost:5173
 ```
 
 By default the agent uses the fictional demo market, so no other keys are needed. For real data, set `NEWS_MODE=live` and `FINNHUB_API_KEY` (free tier), and use US tickers. Finnhub provides summaries rather than full articles, and its company news for large tickers includes many stories about other companies.
+
+The same app on live Finnhub data for NVDA:
+
+![Briefing for NVDA on live Finnhub data: two negative stories, each with a verified quote from the source](docs/screenshot-nvda.png)
 
 ### How the agent reaches the MCP server
 
@@ -90,11 +106,18 @@ OpenAI shut down its hosted Evals API in November 2026, so the harness runs loca
 ## Tests
 
 ```sh
-npm test         # MCP server over stdio, fixture search, citation check, scoring
+npm test             # MCP server over stdio and HTTP, fixture search, citation check, scoring
 npm run typecheck
+npm run lint         # Biome, recommended rules
+npm run duplication  # jscpd; fails above 1% duplicated lines
+npm run coverage     # c8, including the MCP server child process; HTML report in coverage/
 ```
 
-These need no API key.
+These need no API key. CI runs all of them on every push (`.github/workflows/tests.yml`), and on `main` it publishes the coverage, lines-of-code and duplication badges to the `badges` branch. IntelliJ run configurations for dev, tests, evals, coverage and the HTTP MCP server are in `.run/`.
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Status
 

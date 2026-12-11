@@ -2,17 +2,29 @@
   "name": "openai-integration",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @oi/agent & npm run dev -w @oi/web & wait",
     "mcp:http": "npm run http -w @oi/news-mcp",
     "evals": "npm run evals -w @oi/evals --",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "lint": "biome lint",
+    "duplication": "jscpd",
+    "coverage": "c8 npm test"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@types/node": "^26.6.12",
+    "c8": "^12.0.0",
+    "jscpd": "^5.4.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "Apache-2.0"
 }

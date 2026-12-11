@@ -1,0 +1,14 @@
+# Weekly PRs that move package-lock.json (and the GitHub Actions versions) to newer releases; CI tests each before it can merge.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
