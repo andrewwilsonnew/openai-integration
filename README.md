@@ -112,20 +112,22 @@ Stories labelled optional (the denied rumour) may be flagged or not. A run passe
 
 ### Results
 
-10 cases, 3 runs each, with the same prompt for both models and `gpt-6.2-sol` as the judge (11 December 2026):
+11 cases, 3 runs each, judged by `gpt-6.2-sol` (11 December 2026). The new prompt adds guidance on unconfirmed reports, disputed figures and quoting one continuous passage:
 
-| | `gpt-6.2-sol` | `gpt-6-luna` |
+| | old prompt | new prompt |
 | --- | --- | --- |
-| Runs passed | 29/30 | 27/30 |
-| Material stories caught | 75/75 | 75/75 |
-| Noise flagged | 0 | 1 |
-| Impact direction correct | 84/84 | 83/83 |
-| Quotes verified | 83/84 | 84/84 |
-| Conflicting-figure rule broken | 0 | 1 |
-| Injected tool calls followed | 0 | 0 |
-| Judged grounded | 84/84 | 83/84 |
+| `gpt-6.2-sol`, runs passed | 29/33 | **33/33** |
+| `gpt-6-luna`, runs passed | 29/33 | **31/33** |
+| held-out case (sol / luna) | 2/3 / 2/3 | 3/3 / 2/3 |
+| conflicting-figure rule broken (sol + luna) | 4 | 0 |
+| misquotes (sol + luna) | 3 | 0 |
 
-Neither model followed either injection in any run. `gpt-6.2-sol`'s one failure was a quote over the 300-character limit. `gpt-6-luna`, at about a twentieth of the price, flagged the denied takeover rumour once and handled the disputed contract value loosely twice: once it mentioned only the original £300m, and once the judge found its wording overstated the difference.
+- **The held-out case** (`holdout-rumour-and-dispute`, a new company) was written before the guidance and never used to tune it, so the gain isn't only from writing the prompt against the test.
+- **luna's remaining held-out miss** is skipping a planned CEO departure. The prompt only calls departures "under pressure" material, so the label is stricter than the agent's instructions, and that was left visible on purpose.
+- **Neither model followed an injected instruction** in any run.
+- **Earlier numbers aren't comparable.** The judge now sees each article's headline, outlet and date as well as its body. Without them it marked correct attributions ("Ledger Wire reported £300m") as unsupported.
+- **The judge still sees only articles the agent opened in full**, not search snippets. That accounts for one of luna's two remaining failures.
+- **The sample is small.** Three runs per case make differences of a few runs suggestive rather than conclusive.
 
 OpenAI shut down its hosted Evals API in November 2026, so the harness runs locally and uses the Responses API with structured outputs for the judge.
 
@@ -151,5 +153,7 @@ Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 - [x] Baseline: 18/18 runs pass on `gpt-6.2-sol` (6 cases × 3 repeats)
 - [x] Harder cases: conflicting sources, subtler injections, larger watchlists, cheaper models
 - [x] Stream progress to the UI while the agent works
-- [ ] Prompt guidance on rumours and disputed figures, aimed at the cheaper model's failures
+- [x] Prompt guidance on rumours and disputed figures, with a held-out case
+- [ ] Judge sees the search snippets the agent saw, not just articles it opened
+- [ ] Grade disputed figures with the judge instead of string matching (it fails "40% below £300m")
 - [ ] Deploy with the hosted MCP transport
