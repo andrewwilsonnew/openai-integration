@@ -67,7 +67,11 @@ test("extra fields from a provider are stripped, so strict clients accept the re
   await client.connect();
   try {
     await client.listTools();
-    for (const [tool, args] of [["search_news", { query: "QBRK", days: 7 }], ["get_quote", { ticker: "QBRK" }], ["get_article", { id: "qbrk-001" }]] as const) {
+    for (const [tool, args] of [
+      ["search_news", { query: "QBRK", days: 7 }],
+      ["get_quote", { ticker: "QBRK" }],
+      ["get_article", { id: "qbrk-001" }],
+    ] as const) {
       const r = await client.callTool(tool, args);
       assert.ok(!JSON.stringify(r).includes('"body":"full text"') && !JSON.stringify(r).includes('"extra"'), tool);
     }

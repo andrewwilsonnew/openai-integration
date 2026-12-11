@@ -37,7 +37,12 @@ export function createDemo(env: DemoEnv, generate: typeof generateBriefing = gen
   return createSite({
     api: createApi({
       generate,
-      info: () => ({ model: config.model, newsMode: config.newsMode, mcpTransport: config.mcpTransport, hasApiKey: Boolean(env.OPENAI_API_KEY) }),
+      info: () => ({
+        model: config.model,
+        newsMode: config.newsMode,
+        mcpTransport: config.mcpTransport,
+        hasApiKey: Boolean(env.OPENAI_API_KEY),
+      }),
     }),
     assets: env.ASSETS,
     allow: async (key) => (await env.BRIEFING_RATE_LIMIT.limit({ key })).success,

@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run lint  # Biome's recommended rules; no formatter (see biome.json)
+      - run: npm run lint  # Biome: recommended lint rules and formatting (npm run format fixes it)
       # Copy-paste detector over packages/*/src (.jscpd.json): fails above 1% duplicated lines.
       - id: duplication
         run: |

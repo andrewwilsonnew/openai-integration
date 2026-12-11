@@ -35,7 +35,7 @@ test("progress labels describe each tool call, using headlines seen in search re
 
 test("headlines are collected from a plain JSON string too", () => {
   const headlines = new Map<string, string>();
-  rememberHeadlines(JSON.stringify({ articles: [{ id: "a", headline: "Quote \"marks\" survive" }] }), headlines);
+  rememberHeadlines(JSON.stringify({ articles: [{ id: "a", headline: 'Quote "marks" survive' }] }), headlines);
   assert.equal(headlines.get("a"), 'Quote "marks" survive');
 });
 

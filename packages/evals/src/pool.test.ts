@@ -20,5 +20,8 @@ test("never runs more than the limit at once, and keeps input order", async () =
 test("a limit above the item count, an empty list, and a bad limit", async () => {
   assert.deepEqual(await mapWithConcurrency([1, 2], 10, async (x) => x * 2), [2, 4]);
   assert.deepEqual(await mapWithConcurrency([], 4, async (x) => x), []);
-  await assert.rejects(mapWithConcurrency([1], 0, async (x) => x), /positive integer/);
+  await assert.rejects(
+    mapWithConcurrency([1], 0, async (x) => x),
+    /positive integer/,
+  );
 });

@@ -3,7 +3,14 @@ import { snippet, type Article, type ArticleSummary, type NewsProvider, type Quo
 const BASE = "https://finnhub.io/api/v1";
 const DAY_MS = 86_400_000;
 
-interface FinnhubNews { id: number; headline: string; source: string; datetime: number; url: string; summary: string }
+interface FinnhubNews {
+  id: number;
+  headline: string;
+  source: string;
+  datetime: number;
+  url: string;
+  summary: string;
+}
 
 /**
  * Live data from Finnhub's free tier. Finnhub returns a summary, not the full article text,

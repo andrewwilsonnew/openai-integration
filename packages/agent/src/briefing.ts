@@ -143,12 +143,21 @@ async function runBriefing(
 /** Check a citation against the MCP server's copy of the article. URLs come from the source, never from the model. */
 async function verifyFlag(mcp: McpClient, flag: Briefing["holdings"][number]["flags"][number]): Promise<VerifiedFlag> {
   const res = await mcp.callToolResult("get_article", { id: flag.articleId });
-  const article = res.isError ? null : (res.structuredContent as { body: string; url: string; source: string; publishedAt: string } | undefined);
+  const article = res.isError
+    ? null
+    : (res.structuredContent as { body: string; url: string; source: string; publishedAt: string } | undefined);
   if (!article) {
     return { ...flag, url: null, source: null, publishedAt: null, verified: false, verificationNote: "Cited article does not exist" };
   }
   const note = checkEvidence(flag.evidence, article.body);
-  return { ...flag, url: article.url, source: article.source, publishedAt: article.publishedAt, verified: note === null, verificationNote: note };
+  return {
+    ...flag,
+    url: article.url,
+    source: article.source,
+    publishedAt: article.publishedAt,
+    verified: note === null,
+    verificationNote: note,
+  };
 }
 
 const normalise = (s: string) =>
@@ -166,7 +175,8 @@ export const MAX_EVIDENCE_CHARS = 300;
 /** Null if the evidence is a short verbatim quote from the text, otherwise why not. */
 export function checkEvidence(evidence: string, text: string): string | null {
   if (!evidenceInText(evidence, text)) return "Evidence is not a verbatim quote from the article";
-  if (evidence.trim().length > MAX_EVIDENCE_CHARS) return `Evidence is ${evidence.trim().length} characters; the limit is ${MAX_EVIDENCE_CHARS}`;
+  if (evidence.trim().length > MAX_EVIDENCE_CHARS)
+    return `Evidence is ${evidence.trim().length} characters; the limit is ${MAX_EVIDENCE_CHARS}`;
   return null;
 }
 

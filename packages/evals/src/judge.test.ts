@@ -77,6 +77,9 @@ test("judgeDisputes gives the judge the conflicting figures and the note", async
     { articleId: "a-1", fair: false, reason: "Asserts £300m." },
     { articleId: "a-2", fair: false, reason: "Judge returned no verdict" },
   ]);
-  assert.match(requests[0]?.input ?? "", /CONFLICTING FIGURES: £300m vs £180m\nCONTEXT: Filings disagree\n\nANALYST NOTE:\nWon a £300m contract\./);
+  assert.match(
+    requests[0]?.input ?? "",
+    /CONFLICTING FIGURES: £300m vs £180m\nCONTEXT: Filings disagree\n\nANALYST NOTE:\nWon a £300m contract\./,
+  );
   assert.match(requests[0]?.instructions ?? "", /Sources disagree on a figure/);
 });

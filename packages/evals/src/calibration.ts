@@ -16,7 +16,11 @@ export async function calibrateDisputeJudge(client: OpenAI, model: string, examp
   const verdicts = await judgeDisputes(
     client,
     model,
-    asked.map((e, i) => ({ flag: { articleId: String(i), why: e.why } as VerifiedFlag, figures: e.figures, reason: "The sources disagree and nothing settles it" })),
+    asked.map((e, i) => ({
+      flag: { articleId: String(i), why: e.why } as VerifiedFlag,
+      figures: e.figures,
+      reason: "The sources disagree and nothing settles it",
+    })),
   );
   const wrong = verdicts.flatMap((v, i) => {
     const e = asked[i];

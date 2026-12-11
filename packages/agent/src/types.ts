@@ -9,7 +9,9 @@ export const Flag = z.object({
   why: z.string().describe("One or two sentences on why this matters to someone holding the stock"),
   evidence: z
     .string()
-    .describe("The single sentence (or two at most, under 300 characters) from the article body that best supports the why, copied verbatim"),
+    .describe(
+      "The single sentence (or two at most, under 300 characters) from the article body that best supports the why, copied verbatim",
+    ),
 });
 
 export const Holding = z.object({
@@ -64,7 +66,13 @@ export interface BriefingResponse {
 
 export const BriefingRequest = z.object({
   tickers: z
-    .array(z.string().trim().toUpperCase().regex(/^[A-Z.]{1,8}$/, "Tickers are 1-8 letters"))
+    .array(
+      z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z.]{1,8}$/, "Tickers are 1-8 letters"),
+    )
     .min(1)
     .max(8)
     .transform((t) => [...new Set(t)]),
