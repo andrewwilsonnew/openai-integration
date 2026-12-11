@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/*.test.ts"
+    "test": "node --import tsx --test src/*.test.ts",
+    "worker:dev": "npm run build -w @oi/web && wrangler dev",
+    "deploy": "npm run build -w @oi/web && wrangler deploy"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -18,5 +20,8 @@
   "exports": {
     "./briefing": "./src/briefing.ts",
     "./types": "./src/types.ts"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }

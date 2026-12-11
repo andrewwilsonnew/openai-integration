@@ -37,30 +37,33 @@ let client: Promise<McpClient> | undefined;
  * In hosted mode OpenAI calls the MCP server, so this connection is only used for verification.
  */
 function mcpClient(): Promise<McpClient> {
-  client ??= (async () => {
-    const server: McpClient =
-      config.mcpTransport === "stdio"
-        ? new MCPServerStdio({
-            name: "market-news",
-            command: process.execPath,
-            args: ["--import", "tsx", fileURLToPath(new URL("../../news-mcp/src/stdio.ts", import.meta.url))],
-            cwd: fileURLToPath(new URL("../../news-mcp/", import.meta.url)),
-            env: { ...process.env } as Record<string, string>,
-            cacheToolsList: true,
-          })
-        : new MCPServerStreamableHttp({
-            name: "market-news",
-            url: config.mcpUrl,
-            cacheToolsList: true,
-            requestInit: config.mcpToken ? { headers: { Authorization: `Bearer ${config.mcpToken}` } } : undefined,
-          });
-    await server.connect();
-    return server;
-  })().catch((err) => {
+  client ??= connectMcp().catch((err) => {
     client = undefined;
     throw err;
   });
   return client;
+}
+
+async function connectMcp(): Promise<McpClient> {
+  const server: McpClient =
+    config.mcpTransport === "stdio"
+      ? new MCPServerStdio({
+          name: "market-news",
+          command: process.execPath,
+          args: ["--import", "tsx", fileURLToPath(new URL("../../news-mcp/src/stdio.ts", import.meta.url))],
+          cwd: fileURLToPath(new URL("../../news-mcp/", import.meta.url)),
+          env: { ...process.env } as Record<string, string>,
+          cacheToolsList: true,
+        })
+      : new MCPServerStreamableHttp({
+          name: "market-news",
+          url: config.mcpUrl,
+          cacheToolsList: true,
+          requestInit: config.mcpToken ? { headers: { Authorization: `Bearer ${config.mcpToken}` } } : undefined,
+          fetch: config.mcpFetch,
+        });
+  await server.connect();
+  return server;
 }
 
 export async function closeMcp() {
@@ -88,7 +91,21 @@ export async function generateBriefing(
 ): Promise<BriefingResponse> {
   const started = Date.now();
   const model = opts.model ?? config.model;
-  const mcp = await mcpClient();
+  const mcp = config.mcpPerRun ? await connectMcp() : await mcpClient();
+  try {
+    return await runBriefing(mcp, tickers, model, started, opts.onProgress);
+  } finally {
+    if (config.mcpPerRun) await mcp.close();
+  }
+}
+
+async function runBriefing(
+  mcp: McpClient,
+  tickers: string[],
+  model: string | Model,
+  started: number,
+  onProgress?: (event: ProgressEvent) => void,
+): Promise<BriefingResponse> {
   const result = await run(createAgent(mcp, model), `Tickers: ${tickers.join(", ")}`, { maxTurns: 40, stream: true });
 
   // Headlines seen in search results, so "get_article(hlvn-001)" can be shown as the story's headline.
@@ -100,7 +117,7 @@ export async function generateBriefing(
     } else if (event.name === "tool_called" && event.item instanceof RunToolCallItem) {
       const call = toolCallOf(event.item.rawItem);
       if (!call) continue;
-      opts.onProgress?.({ tool: call.name, label: describeToolCall(call.name, call.arguments, headlines) });
+      onProgress?.({ tool: call.name, label: describeToolCall(call.name, call.arguments, headlines) });
       // Hosted MCP calls arrive with their output and have no separate tool_output event.
       if (call.output) rememberHeadlines(call.output, headlines);
     }
