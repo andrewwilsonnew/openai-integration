@@ -1,0 +1,9 @@
+{
+  // The demo-market MCP server on Cloudflare Workers (see src/worker.ts). Deploy: npm run deploy -w @oi/news-mcp
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "market-news-mcp",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true }
+}

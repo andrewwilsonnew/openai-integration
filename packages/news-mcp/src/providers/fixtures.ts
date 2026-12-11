@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { snippet, type Article, type ArticleSummary, type NewsProvider, type Quote } from "./types.ts";
 
-interface Market {
+export interface Market {
   now: string;
   companies: { ticker: string; name: string; sector: string; currency: string; price: number; changePct: number }[];
   articles: { id: string; tickers: string[]; headline: string; source: string; publishedAt: string; body: string }[];
@@ -16,11 +16,8 @@ const DAY_MS = 86_400_000;
  */
 export class FixtureProvider implements NewsProvider {
   readonly mode = "fixtures" as const;
-  private readonly market: Market;
-
-  constructor(path = new URL("../../fixtures/market.json", import.meta.url)) {
-    this.market = JSON.parse(readFileSync(path, "utf8")) as Market;
-  }
+  /** Pass the market data directly (the Worker bundles it); by default it is read from fixtures/market.json. */
+  constructor(private readonly market: Market = readMarket()) {}
 
   async getQuote(ticker: string): Promise<Quote | null> {
     const c = this.market.companies.find((c) => c.ticker === ticker.toUpperCase());
@@ -48,3 +45,7 @@ export class FixtureProvider implements NewsProvider {
 }
 
 const urlFor = (id: string) => `https://news.example/${id}`;
+
+function readMarket(): Market {
+  return JSON.parse(readFileSync(new URL("../../fixtures/market.json", import.meta.url), "utf8")) as Market;
+}
