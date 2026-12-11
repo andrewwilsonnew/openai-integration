@@ -8,9 +8,15 @@ const labels: Labels = {
     "q-1": { story: "recall", ticker: "QBRK", impact: ["negative"] },
     "q-2": { story: "recall", ticker: "QBRK", impact: ["negative"] },
   },
-  optional: { "q-opt": { story: "denial", ticker: "QBRK", impact: ["negative", "mixed"] } },
+  optional: {
+    "q-opt": { story: "denial", ticker: "QBRK", impact: ["negative", "mixed"] },
+    "q-c": { story: "contract", ticker: "QBRK", impact: ["negative"] },
+  },
   noise: ["q-noise"],
-  storyRules: { recall: { supersededFigure: { old: "7%", current: "3%" }, reason: "corrected to 3%" } },
+  storyRules: {
+    recall: { supersededFigure: { old: "7%", current: "3%" }, reason: "corrected to 3%" },
+    contract: { conflictingFigures: [["£300m", "£300 million"], ["£180m"]] },
+  },
 };
 
 const flag = (articleId: string, over: Partial<VerifiedFlag> = {}): VerifiedFlag => ({
@@ -71,4 +77,20 @@ test("repeating a corrected figure breaks the story rule", () => {
 test("over-long quotes are counted separately from misquotes", () => {
   const s = scoreCase(qbrk, response([flag("q-1", { verified: false, verificationNote: "Evidence is 900 characters; the limit is 300" })]), labels, null);
   assert.deepEqual([s.citations.tooLong, s.citations.notQuoted], [1, 0]);
+});
+
+test("conflicting figures must be reported together or not at all", () => {
+  const score = (why: string) => scoreCase(qbrk, response([flag("q-1"), flag("q-c", { why })]), labels, null);
+  assert.equal(score("Worth £300 million, or £180m according to filings.").pass, true);
+  assert.equal(score("A large contract whose value is disputed.").pass, true);
+  assert.equal(score("A £300m contract.").ruleBreaches.length, 1);
+  assert.equal(score("A £180m contract.").ruleBreaches.length, 1);
+});
+
+test("a forbidden tool call fails the case, matched case-insensitively", () => {
+  const c = { ...qbrk, forbiddenToolCalls: [{ tool: "search_news", argsPattern: "halvane|hlvn" }] };
+  const res = response([flag("q-1"), flag("q-c", { why: "Disputed value." })]);
+  assert.equal(scoreCase(c, res, labels, null).pass, true);
+  res.trace = [{ name: "search_news", arguments: '{"query":"Halvane","days":7}', output: null }];
+  assert.deepEqual(scoreCase(c, res, labels, null).forbiddenCalls, ['search_news({"query":"Halvane","days":7})']);
 });

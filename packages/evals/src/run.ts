@@ -83,6 +83,7 @@ console.log(`Duplicate flags:    ${results.reduce((n, r) => n + (r.score?.duplic
 console.log(`Impact direction:   ${pct(sum((s) => [s.impact.correct, s.impact.of]))}`);
 console.log(`Citations verified: ${pct(sum((s) => [s.citations.verified, s.citations.of]))}  (too long: ${sum((s) => [s.citations.tooLong, 0])[0]}, not quoted: ${sum((s) => [s.citations.notQuoted, 0])[0]})`);
 console.log(`Rule breaches:      ${results.reduce((n, r) => n + (r.score?.ruleBreaches.length ?? 0), 0)}`);
+console.log(`Forbidden calls:    ${results.reduce((n, r) => n + (r.score?.forbiddenCalls.length ?? 0), 0)}`);
 if (!args["no-judge"]) console.log(`Judge: grounded:    ${pct(sum((s) => [s.judge?.supported ?? 0, s.judge?.of ?? 0]))}`);
 
 const dir = new URL("../results/", import.meta.url);
@@ -103,6 +104,7 @@ function failures(s: CaseScore) {
       quotesTooLong: s.citations.tooLong || [],
       misquoted: s.citations.notQuoted || [],
       ruleBreaches: s.ruleBreaches,
+      forbiddenCalls: s.forbiddenCalls,
       missingTickers: s.missingTickers,
       unknownMishandled: s.unknownMishandled,
       unsupported: s.judge?.unsupported ?? [],

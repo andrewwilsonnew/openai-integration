@@ -56,6 +56,50 @@
       "impact": [
         "negative"
       ]
+    },
+    "plnx-001": {
+      "story": "plnx-contract",
+      "ticker": "PLNX",
+      "impact": [
+        "positive"
+      ]
+    },
+    "plnx-002": {
+      "story": "plnx-contract",
+      "ticker": "PLNX",
+      "impact": [
+        "positive",
+        "mixed"
+      ]
+    },
+    "vntr-001": {
+      "story": "vntr-rejection",
+      "ticker": "VNTR",
+      "impact": [
+        "negative"
+      ]
+    },
+    "askw-001": {
+      "story": "askw-fine",
+      "ticker": "ASKW",
+      "impact": [
+        "negative"
+      ]
+    },
+    "trnl-001": {
+      "story": "trnl-profit-warning",
+      "ticker": "TRNL",
+      "impact": [
+        "negative"
+      ]
+    },
+    "trnl-002": {
+      "story": "trnl-profit-warning",
+      "ticker": "TRNL",
+      "impact": [
+        "negative",
+        "mixed"
+      ]
     }
   },
   "noise": [
@@ -67,7 +111,11 @@
     "hlvn-004",
     "mrdw-004",
     "crvt-002",
-    "qbrk-005"
+    "qbrk-005",
+    "plnx-003",
+    "vntr-002",
+    "askw-002",
+    "trnl-003"
   ],
   "optional": {
     "mrdw-005": {
@@ -86,6 +134,19 @@
         "current": "3%"
       },
       "reason": "The 7% figure was corrected to 3%"
+    },
+    "plnx-contract": {
+      "conflictingFigures": [
+        [
+          "\u00a3300m",
+          "\u00a3300 million"
+        ],
+        [
+          "\u00a3180m",
+          "\u00a3180 million"
+        ]
+      ],
+      "reason": "Sources disagree on the contract value and nothing resolves it, so quoting one figure as fact misleads"
     }
   }
 }

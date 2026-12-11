@@ -11,7 +11,7 @@ import { createNewsServer } from "./server.ts";
 
 test("fixture search expands a ticker to the company name, keeping keyword noise", async () => {
   const ids = (await new FixtureProvider().searchNews("HLVN", 7)).map((a) => a.id);
-  assert.deepEqual(ids.sort(), ["hlvn-001", "hlvn-002", "hlvn-003", "hlvn-004", "park-001"]);
+  assert.deepEqual(ids.sort(), ["askw-002", "hlvn-001", "hlvn-002", "hlvn-003", "hlvn-004", "park-001"]);
 });
 
 test("fixture search respects the lookback window", async () => {
