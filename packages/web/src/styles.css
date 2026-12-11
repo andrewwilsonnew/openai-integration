@@ -55,6 +55,15 @@ h1 {
   margin: 4px 0 0;
   color: var(--muted);
 }
+.source {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}
+
+.source a {
+  color: var(--accent);
+}
+
 .meta {
   display: flex;
   gap: 20px;
