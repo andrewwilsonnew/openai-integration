@@ -165,7 +165,7 @@ npm test             # MCP server over stdio and HTTP, fixture search, citation 
 npm run typecheck
 npm run lint         # Biome, recommended rules
 npm run duplication  # jscpd; fails above 1% duplicated lines
-npm run coverage     # c8, including the MCP server child process; HTML report in coverage/
+npm run coverage     # c8, including child processes; fails below 90% line coverage; HTML report in coverage/
 ```
 
 These need no API key. CI runs all of them on every push (`.github/workflows/tests.yml`), and on `main` it publishes the coverage, lines-of-code and duplication badges to the `badges` branch. IntelliJ run configurations for dev, tests, evals, coverage and the HTTP MCP server are in `.run/`.
