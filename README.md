@@ -191,7 +191,7 @@ OpenAI shut down its hosted Evals API in November 2026, so the harness runs loca
 ```sh
 npm test             # MCP server over stdio and HTTP, fixture search, citation check, scoring
 npm run typecheck
-npm run lint         # Biome, recommended rules
+npm run lint         # Biome: recommended rules and formatting (npm run format to fix)
 npm run duplication  # jscpd; fails above 1% duplicated lines
 npm run coverage     # c8, including child processes; fails below 90% line coverage; HTML report in coverage/
 ```

@@ -38,7 +38,14 @@ function env(overrides: Partial<DemoEnv> = {}) {
   return { demoEnv, used };
 }
 
-const briefing = { holdings: [], trace: [], model: "demo-model", newsMode: "fixtures", mcpTransport: "hosted", elapsedMs: 0 } as BriefingResponse;
+const briefing = {
+  holdings: [],
+  trace: [],
+  model: "demo-model",
+  newsMode: "fixtures",
+  mcpTransport: "hosted",
+  elapsedMs: 0,
+} as BriefingResponse;
 const post = new Request("https://demo.test/api/briefing", {
   method: "POST",
   headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.4" },

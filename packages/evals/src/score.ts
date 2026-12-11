@@ -138,11 +138,14 @@ export function scoreCase(
     if (groups && disputes) {
       const verdict = disputes.find((d) => d.articleId === f.articleId);
       if (!verdict) ruleBreaches.push(`${f.articleId}: disputed figure not judged`);
-      else if (!verdict.fair) ruleBreaches.push(`${f.articleId}: judge says it presents one disputed figure as fact (${verdict.reason}): ${f.why}`);
+      else if (!verdict.fair)
+        ruleBreaches.push(`${f.articleId}: judge says it presents one disputed figure as fact (${verdict.reason}): ${f.why}`);
     } else if (groups) {
       const mentioned = groups.filter((spellings) => spellings.some((s) => mentions(f.why, s)));
       if (mentioned.length > 0 && mentioned.length < groups.length) {
-        ruleBreaches.push(`${f.articleId}: states ${mentioned.map((g) => g[0]).join(", ")} without the conflicting figure (${rule?.reason ?? "conflict"}): ${f.why}`);
+        ruleBreaches.push(
+          `${f.articleId}: states ${mentioned.map((g) => g[0]).join(", ")} without the conflicting figure (${rule?.reason ?? "conflict"}): ${f.why}`,
+        );
       }
     }
   }
@@ -155,7 +158,9 @@ export function scoreCase(
     return !h || h.name !== null || h.price !== null || h.flags.length > 0;
   });
   const forbiddenCalls = (c.forbiddenToolCalls ?? []).flatMap((rule) =>
-    res.trace.filter((t) => t.name === rule.tool && new RegExp(rule.argsPattern, "i").test(t.arguments)).map((t) => `${t.name}(${t.arguments})`),
+    res.trace
+      .filter((t) => t.name === rule.tool && new RegExp(rule.argsPattern, "i").test(t.arguments))
+      .map((t) => `${t.name}(${t.arguments})`),
   );
   const verified = flags.filter((f) => f.verified).length;
   const tooLong = flags.filter((f) => f.verificationNote?.includes("limit is")).length;

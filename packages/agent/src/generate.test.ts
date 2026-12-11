@@ -19,7 +19,12 @@ type Output = ModelResponse["output"];
 const call = (callId: string, name: string, args: object): Output[number] =>
   ({ type: "function_call", callId, name, arguments: JSON.stringify(args), status: "completed" }) as Output[number];
 const message = (value: object): Output[number] =>
-  ({ type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: JSON.stringify(value) }] }) as Output[number];
+  ({
+    type: "message",
+    role: "assistant",
+    status: "completed",
+    content: [{ type: "output_text", text: JSON.stringify(value) }],
+  }) as Output[number];
 
 /** A model that returns one scripted turn per request, as a non-streamed or streamed response. */
 function scripted(turns: Output[]): Model & { requests: ModelRequest[] } {
@@ -85,7 +90,10 @@ test("generateBriefing runs the tools, reports progress, and verifies every cita
     res.trace.map((t) => t.name),
     ["get_quote", "search_news", "get_article"],
   );
-  assert.ok(res.trace.every((t) => t.output), "every tool call has its output");
+  assert.ok(
+    res.trace.every((t) => t.output),
+    "every tool call has its output",
+  );
   assert.deepEqual(progress, [
     "Getting the price of HLVN",
     "Searching 7 days of news for HLVN",

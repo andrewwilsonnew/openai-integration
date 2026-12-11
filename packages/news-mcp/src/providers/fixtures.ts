@@ -35,7 +35,14 @@ export class FixtureProvider implements NewsProvider {
         return terms.every((t) => text.includes(t));
       })
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-      .map((a) => ({ id: a.id, headline: a.headline, source: a.source, publishedAt: a.publishedAt, url: urlFor(a.id), snippet: snippet(a.body) }));
+      .map((a) => ({
+        id: a.id,
+        headline: a.headline,
+        source: a.source,
+        publishedAt: a.publishedAt,
+        url: urlFor(a.id),
+        snippet: snippet(a.body),
+      }));
   }
 
   async getArticle(id: string): Promise<Article | null> {

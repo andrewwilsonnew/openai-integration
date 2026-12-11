@@ -32,7 +32,9 @@ export function createSite({ api, assets, allow, takeFromBudget }: SiteDeps) {
       const address = request.headers.get("cf-connecting-ip") ?? "unknown";
       if (!(await allow(address))) return tooMany("Too many briefings from your address. Try again in a minute.");
       if (!(await takeFromBudget())) {
-        return tooMany("Today's demo briefings are used up. The limit resets at midnight UTC, or clone the repo and run it with your own key.");
+        return tooMany(
+          "Today's demo briefings are used up. The limit resets at midnight UTC, or clone the repo and run it with your own key.",
+        );
       }
     }
     return api.fetch(request);
@@ -40,11 +42,20 @@ export function createSite({ api, assets, allow, takeFromBudget }: SiteDeps) {
 }
 
 async function startsABriefing(request: Request) {
-  return BriefingRequest.safeParse(await request.clone().json().catch(() => null)).success;
+  return BriefingRequest.safeParse(
+    await request
+      .clone()
+      .json()
+      .catch(() => null),
+  ).success;
 }
 
 /** A counter per UTC day: the logic of the daily cap, independent of where the count is stored. */
-export async function takeOne(store: { get(key: string): Promise<number | undefined>; put(key: string, value: number): Promise<void> }, limit: number, now = new Date()) {
+export async function takeOne(
+  store: { get(key: string): Promise<number | undefined>; put(key: string, value: number): Promise<void> },
+  limit: number,
+  now = new Date(),
+) {
   const day = now.toISOString().slice(0, 10);
   const used = (await store.get(day)) ?? 0;
   if (used >= limit) return false;

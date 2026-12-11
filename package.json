@@ -11,7 +11,8 @@
     "evals": "npm run evals -w @oi/evals --",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "lint": "biome lint",
+    "lint": "biome check",
+    "format": "biome format --write",
     "duplication": "jscpd",
     "coverage": "c8 npm test"
   },

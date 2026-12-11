@@ -2,7 +2,10 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { NewsProvider } from "./providers/types.ts";
 
-const Ticker = z.string().regex(/^[A-Za-z.]{1,8}$/).describe("Stock ticker, e.g. HLVN");
+const Ticker = z
+  .string()
+  .regex(/^[A-Za-z.]{1,8}$/)
+  .describe("Stock ticker, e.g. HLVN");
 
 const QuoteOut = z.object({
   ticker: z.string(),

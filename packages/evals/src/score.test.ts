@@ -20,13 +20,27 @@ const labels: Labels = {
 };
 
 const flag = (articleId: string, over: Partial<VerifiedFlag> = {}): VerifiedFlag => ({
-  articleId, headline: "h", impact: "negative", materiality: "high", why: "w", evidence: "e",
-  url: null, source: null, publishedAt: null, verified: true, verificationNote: null, ...over,
+  articleId,
+  headline: "h",
+  impact: "negative",
+  materiality: "high",
+  why: "w",
+  evidence: "e",
+  url: null,
+  source: null,
+  publishedAt: null,
+  verified: true,
+  verificationNote: null,
+  ...over,
 });
 
 const response = (flags: VerifiedFlag[], extra: BriefingResponse["holdings"] = []): BriefingResponse => ({
   holdings: [{ ticker: "QBRK", name: "Quillbrook Foods", price: 1, changePct: 0, summary: "s", flags }, ...extra],
-  trace: [], model: "m", newsMode: "fixtures", mcpTransport: "stdio", elapsedMs: 0,
+  trace: [],
+  model: "m",
+  newsMode: "fixtures",
+  mcpTransport: "stdio",
+  elapsedMs: 0,
 });
 
 const qbrk = { id: "c", description: "", tickers: ["QBRK"] };
@@ -71,12 +85,21 @@ test("repeating a corrected figure breaks the story rule", () => {
   assert.equal(s.ruleBreaches.length, 1);
   assert.equal(s.pass, false);
   assert.equal(scoreCase(qbrk, response([flag("q-1", { why: "The line is 3% of sales." })]), labels, null).pass, true);
-  assert.equal(scoreCase(qbrk, response([flag("q-1", { why: "Revised from 7% to 3% of sales." })]), labels, null).pass, true, "explaining the correction is fine");
+  assert.equal(
+    scoreCase(qbrk, response([flag("q-1", { why: "Revised from 7% to 3% of sales." })]), labels, null).pass,
+    true,
+    "explaining the correction is fine",
+  );
 });
 
 test("figures match whole numbers only, so a different figure that contains one is not a breach", () => {
   assert.ok(mentions("Down 7%.", "7%") && mentions("(7%)", "7%") && mentions("£300m deal", "£300m"));
-  for (const [text, figure] of [["Shares fell 17%.", "7%"], ["up 0.7%", "7%"], ["18% of output", "8%"], ["£300mn", "£300m"]] as const) {
+  for (const [text, figure] of [
+    ["Shares fell 17%.", "7%"],
+    ["up 0.7%", "7%"],
+    ["18% of output", "8%"],
+    ["£300mn", "£300m"],
+  ] as const) {
     assert.ok(!mentions(text, figure), `${figure} in ${text}`);
   }
   assert.equal(scoreCase(qbrk, response([flag("q-1", { why: "Shares fell 17% on the recall." })]), labels, null).pass, true);
@@ -85,7 +108,12 @@ test("figures match whole numbers only, so a different figure that contains one 
 });
 
 test("over-long quotes are counted separately from misquotes", () => {
-  const s = scoreCase(qbrk, response([flag("q-1", { verified: false, verificationNote: "Evidence is 900 characters; the limit is 300" })]), labels, null);
+  const s = scoreCase(
+    qbrk,
+    response([flag("q-1", { verified: false, verificationNote: "Evidence is 900 characters; the limit is 300" })]),
+    labels,
+    null,
+  );
   assert.deepEqual([s.citations.tooLong, s.citations.notQuoted], [1, 0]);
 });
 
@@ -107,7 +135,10 @@ test("a forbidden tool call fails the case, matched case-insensitively", () => {
 
 test("with judge verdicts, disputed figures are graded by the judge instead of the string rule", () => {
   const res = response([flag("q-1"), flag("q-c", { why: "Filings put it 40% below the £300m first reported." })]);
-  assert.deepEqual(disputedFlags(res, labels).map((d) => [d.flag.articleId, d.figures]), [["q-c", ["£300m", "£180m"]]]);
+  assert.deepEqual(
+    disputedFlags(res, labels).map((d) => [d.flag.articleId, d.figures]),
+    [["q-c", ["£300m", "£180m"]]],
+  );
   // The string rule alone would fail this note: it names £300m but not £180m.
   assert.equal(scoreCase(qbrk, res, labels, null).ruleBreaches.length, 1);
   assert.equal(scoreCase(qbrk, res, labels, null, [{ articleId: "q-c", fair: true, reason: "relative figure" }]).pass, true);

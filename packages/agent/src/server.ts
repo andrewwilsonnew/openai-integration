@@ -5,7 +5,12 @@ import { config } from "./config.ts";
 
 const app = createApi({
   generate: generateBriefing,
-  info: () => ({ model: config.model, newsMode: config.newsMode, mcpTransport: config.mcpTransport, hasApiKey: Boolean(process.env.OPENAI_API_KEY) }),
+  info: () => ({
+    model: config.model,
+    newsMode: config.newsMode,
+    mcpTransport: config.mcpTransport,
+    hasApiKey: Boolean(process.env.OPENAI_API_KEY),
+  }),
 });
 
 const server = serve({ fetch: app.fetch, port: config.port }, () =>

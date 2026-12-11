@@ -41,7 +41,10 @@ test("getQuote combines the quote and the company profile, sending the key as a 
     asOf: "2025-12-10T08:00:00.000Z",
   });
   assert.ok(requests.every((r) => r.token === "k" && r.url.searchParams.get("symbol") === "NVDA"));
-  assert.ok(requests.every((r) => !r.url.search.includes("token")), "the key never goes in the URL");
+  assert.ok(
+    requests.every((r) => !r.url.search.includes("token")),
+    "the key never goes in the URL",
+  );
 });
 
 test("getQuote falls back when the profile is empty, and returns null for unknown symbols", async () => {
@@ -53,7 +56,14 @@ test("getQuote falls back when the profile is empty, and returns null for unknow
 });
 
 test("searchNews returns summaries, and getArticle serves what search saw", async () => {
-  const item = (id: number) => ({ id, headline: `H${id}`, source: "Reuters", datetime: 1_765_353_600, url: `https://x/${id}`, summary: `Summary ${id}.` });
+  const item = (id: number) => ({
+    id,
+    headline: `H${id}`,
+    source: "Reuters",
+    datetime: 1_765_353_600,
+    url: `https://x/${id}`,
+    summary: `Summary ${id}.`,
+  });
   const requests = stubFinnhub({ "/company-news": Array.from({ length: 25 }, (_, i) => item(i)) });
   const finnhub = new FinnhubProvider("k");
   const results = await finnhub.searchNews(" nvda ", 7);

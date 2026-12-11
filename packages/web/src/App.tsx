@@ -78,21 +78,36 @@ export function App() {
         </div>
         {config && (
           <dl className="meta">
-            <div><dt>Model</dt><dd>{config.model}</dd></div>
-            <div><dt>Data</dt><dd>{config.newsMode === "fixtures" ? "Demo market (fictional)" : "Live (Finnhub)"}</dd></div>
-            <div><dt>MCP</dt><dd>{config.mcpTransport}</dd></div>
+            <div>
+              <dt>Model</dt>
+              <dd>{config.model}</dd>
+            </div>
+            <div>
+              <dt>Data</dt>
+              <dd>{config.newsMode === "fixtures" ? "Demo market (fictional)" : "Live (Finnhub)"}</dd>
+            </div>
+            <div>
+              <dt>MCP</dt>
+              <dd>{config.mcpTransport}</dd>
+            </div>
           </dl>
         )}
       </header>
 
-      {config && !config.hasApiKey && <p className="banner warn">OPENAI_API_KEY isn't set on the server. Add it to <code>.env</code> and restart.</p>}
+      {config && !config.hasApiKey && (
+        <p className="banner warn">
+          OPENAI_API_KEY isn't set on the server. Add it to <code>.env</code> and restart.
+        </p>
+      )}
 
       <section className="watchlist" aria-label="Watchlist">
         <ul className="chips">
           {tickers.map((t) => (
             <li key={t}>
               {t}
-              <button type="button" aria-label={`Remove ${t}`} onClick={() => setTickers(tickers.filter((x) => x !== t))}>×</button>
+              <button type="button" aria-label={`Remove ${t}`} onClick={() => setTickers(tickers.filter((x) => x !== t))}>
+                ×
+              </button>
             </li>
           ))}
         </ul>
@@ -175,7 +190,15 @@ function FlagView({ flag: f }: { flag: VerifiedFlag }) {
         <span className={`impact ${f.impact}`}>{f.impact}</span>
         <span className="materiality">{f.materiality}</span>
       </div>
-      <h3>{f.url ? <a href={f.url} target="_blank" rel="noreferrer">{f.headline}</a> : f.headline}</h3>
+      <h3>
+        {f.url ? (
+          <a href={f.url} target="_blank" rel="noreferrer">
+            {f.headline}
+          </a>
+        ) : (
+          f.headline
+        )}
+      </h3>
       <p>{f.why}</p>
       <blockquote>{f.evidence}</blockquote>
       <p className={`check ${f.verified ? "ok" : "bad"}`}>
@@ -195,7 +218,9 @@ function Trace({ trace }: { trace: ToolCallTrace[] }) {
         {trace.map((t, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a response's trace never changes, and the same call can appear twice
           <li key={i}>
-            <code>{t.name}({t.arguments})</code>
+            <code>
+              {t.name}({t.arguments})
+            </code>
             {t.output && <pre>{t.output.length > 600 ? `${t.output.slice(0, 600)}…` : t.output}</pre>}
           </li>
         ))}
