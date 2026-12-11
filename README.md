@@ -16,7 +16,7 @@ An agent that reads the news for a watchlist and tells a portfolio manager what 
 
 Built with the OpenAI Agents SDK (Responses API) calling tools on an MCP server, a React front end, and an eval suite that gates changes.
 
-![Briefing for NVDA on live Finnhub data: two negative stories, each with a verified quote from the source](docs/screenshot-nvda.png)
+![Briefing for the four-company demo market: positive, negative and mixed stories with verified quotes, the corrected 3% recall figure, a denied takeover, and "Nothing material" for a quiet holding](docs/screenshot-demo.png)
 
 ```
 React (Vite) ──► Agent API (Hono) ──► OpenAI Agents SDK ──► Responses API
@@ -55,6 +55,10 @@ npm run dev                 # API on :8788, UI on http://localhost:5173
 ```
 
 By default the agent uses the fictional demo market, so no other keys are needed. For real data, set `NEWS_MODE=live` and `FINNHUB_API_KEY` (free tier), and use US tickers. Finnhub provides summaries rather than full articles, and its company news for large tickers includes many stories about other companies.
+
+The same app on live Finnhub data for NVDA:
+
+![Briefing for NVDA on live Finnhub data: two negative stories, each with a verified quote from the source](docs/screenshot-nvda.png)
 
 ### How the agent reaches the MCP server
 
