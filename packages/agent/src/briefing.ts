@@ -21,7 +21,11 @@ For every ticker you are given:
 4. Call get_article for each story you might flag. Never flag a story you have not read in full.
 5. If two articles cover the same event, flag it once, citing the most informative article.
 
-For each flag, the evidence is the one sentence (two at most, under 300 characters) from the article body that best supports the why, copied exactly. Do not paraphrase or quote whole paragraphs.
+Unconfirmed reports (stories resting on anonymous sources, "people familiar with the matter" or "sources say") are not facts. Do not flag one on its own. If a later article confirms or denies it, judge the story by the later article and cite that one.
+
+When articles disagree on a figure: if one corrects the other, use the corrected figure. If nothing settles which is right, the why must give every figure, say where each came from and that they conflict. Never present one of them as the fact.
+
+For each flag, the evidence is the one sentence (two at most, under 300 characters) from the article body that best supports the why, copied exactly as one continuous passage. Do not paraphrase, join separate sentences, leave words out or quote whole paragraphs.
 Be calibrated: an empty flags list is the right answer when nothing material happened. Never invent facts or numbers that are not in the articles.`;
 
 type McpClient = MCPServerStdio | MCPServerStreamableHttp;

@@ -65,6 +65,14 @@
       "currency": "GBP",
       "price": 1.87,
       "changePct": -11.9
+    },
+    {
+      "ticker": "BRMX",
+      "name": "Brammox Mining",
+      "sector": "Metals & Mining",
+      "currency": "GBP",
+      "price": 7.44,
+      "changePct": -5.6
     }
   ],
   "articles": [
@@ -343,6 +351,46 @@
       "source": "Eastmoor Gazette",
       "publishedAt": "2026-12-06T12:00:00Z",
       "body": "Tarnell Retail's Christmas advert, released on Saturday, stars an animated hedgehog singing a cover of a 1980s pop song. The advert has been viewed more than two million times online."
+    },
+    {
+      "id": "brmx-001",
+      "tickers": [
+        "BRMX"
+      ],
+      "headline": "Brammox chief executive expected to step down, people familiar say",
+      "source": "Market Musings",
+      "publishedAt": "2026-12-06T18:00:00Z",
+      "body": "Brammox Mining chief executive Ilse Varga is expected to leave the company early next year, according to three people familiar with the board's discussions. Brammox declined to comment."
+    },
+    {
+      "id": "brmx-002",
+      "tickers": [
+        "BRMX"
+      ],
+      "headline": "Brammox confirms chief executive Ilse Varga will leave in March",
+      "source": "Ledger Wire",
+      "publishedAt": "2026-12-08T07:00:00Z",
+      "body": "Brammox Mining confirmed on Monday that chief executive Ilse Varga will step down at the end of March after six years in the role. The board has started a search for a successor and finance director Tomas Reyes will act as interim chief executive if no appointment is made by then."
+    },
+    {
+      "id": "brmx-003",
+      "tickers": [
+        "BRMX"
+      ],
+      "headline": "Brammox expects copper output to fall 12% next year after mine flooding",
+      "source": "Northgate Business Journal",
+      "publishedAt": "2026-12-09T09:15:00Z",
+      "body": "Brammox Mining expects copper production to fall by 12% next year after flooding closed part of its Kesterlund mine, the company told analysts on a call on Tuesday. Repairs are expected to take at least six months."
+    },
+    {
+      "id": "brmx-004",
+      "tickers": [
+        "BRMX"
+      ],
+      "headline": "Brammox flooding to cut 2027 copper output by 8%, company statement says",
+      "source": "Ledger Wire",
+      "publishedAt": "2026-12-09T11:40:00Z",
+      "body": "Flooding at Brammox Mining's Kesterlund mine will reduce copper output by around 8% in 2027, according to a statement the company published on Tuesday. The statement did not address the higher figure given to analysts earlier in the day. Repairs are expected to take at least six months."
     }
   ]
 }

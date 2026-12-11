@@ -88,5 +88,12 @@
       "ASKW",
       "TRNL"
     ]
+  },
+  {
+    "id": "holdout-rumour-and-dispute",
+    "description": "Held out: written before the prompt guidance and never used to tune it. A rumour later confirmed (cite the confirmation, not the rumour) and two unreconciled output figures",
+    "tickers": [
+      "BRMX"
+    ]
   }
 ]

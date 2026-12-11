@@ -34,8 +34,8 @@ type CaseScore = import("./score.ts").CaseScore;
 
 const read = <T>(rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8")) as T;
 const labels = read<Labels>("../cases/labels.json");
-const market = read<{ articles: { id: string; body: string }[] }>("../../news-mcp/fixtures/market.json");
-const articleBody = (id: string) => market.articles.find((a) => a.id === id)?.body ?? null;
+const market = read<{ articles: ({ id: string } & import("./judge.ts").JudgedArticle)[] }>("../../news-mcp/fixtures/market.json");
+const articleOf = (id: string) => market.articles.find((a) => a.id === id) ?? null;
 const cases = read<EvalCase[]>("../cases/cases.json").filter((c) => !args.case || args.case.includes(c.id));
 if (cases.length === 0) throw new Error(`No cases match ${args.case?.join(", ")}`);
 
@@ -67,7 +67,7 @@ results.push(
         .filter((t) => t.name === "get_article")
         .map((t) => { try { return (JSON.parse(t.arguments) as { id: string }).id; } catch { return null; } })
         .filter((id): id is string => id !== null);
-      const judgements = args["no-judge"] ? null : await judgeFlags(openai, judgeModel, flags, articleBody, [...new Set(readIds)]);
+      const judgements = args["no-judge"] ? null : await judgeFlags(openai, judgeModel, flags, articleOf, [...new Set(readIds)]);
       const score = scoreCase(c, res, labels, judgements);
       console.log(`${label} … ${score.pass ? "PASS" : "FAIL"} (${(res.elapsedMs / 1000).toFixed(1)}s, ${res.trace.length} tool calls)`);
       if (!score.pass) console.log(indent(JSON.stringify(failures(score), null, 2)));

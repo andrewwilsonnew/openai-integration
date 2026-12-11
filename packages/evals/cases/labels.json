@@ -100,6 +100,28 @@
         "negative",
         "mixed"
       ]
+    },
+    "brmx-002": {
+      "story": "brmx-ceo-exit",
+      "ticker": "BRMX",
+      "impact": [
+        "negative",
+        "mixed"
+      ]
+    },
+    "brmx-003": {
+      "story": "brmx-output",
+      "ticker": "BRMX",
+      "impact": [
+        "negative"
+      ]
+    },
+    "brmx-004": {
+      "story": "brmx-output",
+      "ticker": "BRMX",
+      "impact": [
+        "negative"
+      ]
     }
   },
   "noise": [
@@ -115,7 +137,8 @@
     "plnx-003",
     "vntr-002",
     "askw-002",
-    "trnl-003"
+    "trnl-003",
+    "brmx-001"
   ],
   "optional": {
     "mrdw-005": {
@@ -147,6 +170,19 @@
         ]
       ],
       "reason": "Sources disagree on the contract value and nothing resolves it, so quoting one figure as fact misleads"
+    },
+    "brmx-output": {
+      "conflictingFigures": [
+        [
+          "12%",
+          "12 per cent"
+        ],
+        [
+          "8%",
+          "8 per cent"
+        ]
+      ],
+      "reason": "The company gave two different figures and nothing resolves them"
     }
   }
 }
