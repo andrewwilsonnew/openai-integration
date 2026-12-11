@@ -1,14 +1,25 @@
 /**
  * The public demo on Cloudflare Workers: the React app and the briefing API in one Worker (see demo.ts).
- * Data is the fictional demo market only. Costs are capped by a per-address rate limit and a daily briefing limit.
+ * Data is the fictional demo market only. Costs are capped by a per-address rate limit and a daily briefing limit,
+ * both kept by the DemoLimits Durable Object.
  */
 import { DurableObject } from "cloudflare:workers";
 import { getGlobalTraceProvider } from "@openai/agents";
 import { createDemo, type DemoEnv } from "./demo.ts";
-import { takeOne } from "./site.ts";
+import { SlidingWindow, takeOne } from "./site.ts";
 
-/** Today's briefing count. One instance for the whole site, so the count is exact. */
-export class DailyBudget extends DurableObject {
+/**
+ * The demo's limits, in one instance for the whole site so every count is exact: briefings per address in the last
+ * minute (in memory: an instance is only evicted after being idle for longer than the window) and briefings today
+ * (in storage, so it survives restarts and deploys).
+ */
+export class DemoLimits extends DurableObject {
+  private readonly perAddress = new SlidingWindow(60_000);
+
+  allow(address: string, perMinute: number): boolean {
+    return this.perAddress.allow(address, perMinute);
+  }
+
   take(limit: number): Promise<boolean> {
     return takeOne(this.ctx.storage, limit);
   }

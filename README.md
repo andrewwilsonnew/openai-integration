@@ -100,8 +100,10 @@ The UI and the briefing API also run together as a second Worker (`packages/agen
 
 Anyone can open the page, and each briefing costs OpenAI credit, so starting one is limited (`src/site.ts`):
 
-- 3 briefings a minute per IP address (Workers rate limiting)
-- 50 briefings a day for the whole site (a Durable Object counter, reset at midnight UTC; `DAILY_BRIEFINGS` in `wrangler.jsonc`)
+- 3 briefings a minute per IP address (`BRIEFINGS_PER_MINUTE`)
+- 50 briefings a day for the whole site, reset at midnight UTC (`DAILY_BRIEFINGS`)
+
+Both counts are kept by one Durable Object (`DemoLimits`), so they are exact. Cloudflare's built-in Workers rate limiting was tried first: it counts approximately, and in a live test it let 25 of 26 rapid requests from one address through.
 - requests that fail validation get their 400 without using up either limit
 
 ```sh

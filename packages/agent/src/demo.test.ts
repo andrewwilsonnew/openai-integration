@@ -5,7 +5,7 @@ import { createDemo, type DemoEnv } from "./demo.ts";
 import type { BriefingResponse } from "./types.ts";
 
 function env(overrides: Partial<DemoEnv> = {}) {
-  const used = { mcp: [] as string[], limitKeys: [] as string[], budgetLimit: 0 };
+  const used = { mcp: [] as string[], limitKeys: [] as string[], perMinute: 0, budgetLimit: 0 };
   const demoEnv: DemoEnv = {
     ASSETS: { fetch: async () => new Response("<html>") },
     MCP: {
@@ -14,15 +14,14 @@ function env(overrides: Partial<DemoEnv> = {}) {
         return new Response("{}");
       },
     },
-    BRIEFING_RATE_LIMIT: {
-      limit: async ({ key }) => {
-        used.limitKeys.push(key);
-        return { success: true };
-      },
-    },
-    BUDGET: {
+    LIMITS: {
       idFromName: (name) => name,
       get: () => ({
+        allow: async (address: string, perMinute: number) => {
+          used.limitKeys.push(address);
+          used.perMinute = perMinute;
+          return true;
+        },
         take: async (limit: number) => {
           used.budgetLimit = limit;
           return true;
@@ -33,6 +32,7 @@ function env(overrides: Partial<DemoEnv> = {}) {
     MCP_TOKEN: "tok",
     OPENAI_MODEL: "demo-model",
     DAILY_BRIEFINGS: "7",
+    BRIEFINGS_PER_MINUTE: "2",
     ...overrides,
   };
   return { demoEnv, used };
@@ -69,19 +69,21 @@ test("the demo runs the agent on the hosted transport against the MCP Worker, on
   assert.equal(await (await demo(new Request("https://demo.test/"))).text(), "<html>");
 });
 
-test("starting a briefing passes the rate limit and the daily cap from DAILY_BRIEFINGS", async () => {
+test("starting a briefing checks both limits in the Durable Object, from BRIEFINGS_PER_MINUTE and DAILY_BRIEFINGS", async () => {
   const { demoEnv, used } = env({ OPENAI_API_KEY: "sk-test" });
   const res = await createDemo(demoEnv, async () => briefing)(post.clone());
   assert.equal(res.status, 200);
   assert.deepEqual(used.limitKeys, ["192.0.2.4"]);
+  assert.equal(used.perMinute, 2);
   assert.equal(used.budgetLimit, 7);
   const info = await (await createDemo(demoEnv, async () => briefing)(new Request("https://demo.test/api/config"))).json();
   assert.equal((info as { hasApiKey: boolean }).hasApiKey, true);
 });
 
-test("without DAILY_BRIEFINGS or OPENAI_MODEL the defaults apply", async () => {
-  const { demoEnv, used } = env({ DAILY_BRIEFINGS: undefined, OPENAI_MODEL: undefined });
+test("without the limit settings or OPENAI_MODEL the defaults apply", async () => {
+  const { demoEnv, used } = env({ DAILY_BRIEFINGS: undefined, BRIEFINGS_PER_MINUTE: undefined, OPENAI_MODEL: undefined });
   await createDemo(demoEnv, async () => briefing)(post.clone());
   assert.equal(used.budgetLimit, 50);
+  assert.equal(used.perMinute, 3);
   assert.equal(config.model, "demo-model", "keeps the model already configured");
 });
