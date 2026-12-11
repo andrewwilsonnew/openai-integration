@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { BriefingResponse, ToolCallTrace, VerifiedFlag, VerifiedHolding } from "@oi/agent/types";
+import type { BriefingResponse, ProgressEvent, ToolCallTrace, VerifiedFlag, VerifiedHolding } from "@oi/agent/types";
+import { readSse } from "./sse.ts";
 
 interface ServerConfig {
   model: string;
@@ -18,6 +19,7 @@ export function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [briefing, setBriefing] = useState<BriefingResponse | null>(null);
+  const [progress, setProgress] = useState<ProgressEvent[]>([]);
 
   useEffect(() => {
     fetch("/api/config")
@@ -39,15 +41,27 @@ export function App() {
   async function generate() {
     setLoading(true);
     setError(null);
+    setProgress([]);
     try {
-      const res = await fetch("/api/briefing", {
+      const res = await fetch("/api/briefing/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tickers }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
-      setBriefing(body as BriefingResponse);
+      if (!res.ok || !res.body) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? `Request failed (${res.status})`);
+      }
+      let finished = false;
+      for await (const message of readSse(res.body)) {
+        const data = JSON.parse(message.data);
+        if (message.event === "progress") setProgress((p) => [...p, data as ProgressEvent]);
+        else if (message.event === "briefing") {
+          setBriefing(data as BriefingResponse);
+          finished = true;
+        } else if (message.event === "error") throw new Error(data.error);
+      }
+      if (!finished) throw new Error("The connection closed before the briefing arrived");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -91,7 +105,7 @@ export function App() {
       </section>
 
       {error && <p className="banner error">{error}</p>}
-      {loading && <p className="status">The agent is calling the MCP tools: quotes, news search, then full articles. This takes a little while.</p>}
+      {loading && <Progress events={progress} />}
 
       {briefing && !loading && (
         <>
@@ -108,6 +122,24 @@ export function App() {
         </>
       )}
     </div>
+  );
+}
+
+function Progress({ events }: { events: ProgressEvent[] }) {
+  return (
+    <section className="progress" aria-live="polite" aria-label="What the agent is doing">
+      <p className="status">
+        {events.length === 0 ? "Starting the agent…" : `${events.length} tool call${events.length === 1 ? "" : "s"} so far`}
+      </p>
+      <ol>
+        {events.map((e, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the feed only grows, and the same call can appear twice
+          <li key={i} className={i === events.length - 1 ? "current" : ""}>
+            <code>{e.tool}</code> {e.label}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

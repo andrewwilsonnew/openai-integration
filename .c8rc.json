@@ -1,8 +1,19 @@
 {
   "all": true,
-  "src": ["packages"],
-  "include": ["packages/*/src/**"],
-  "exclude": ["**/*.test.ts", "packages/web/**"],
-  "reporter": ["text", "json-summary", "html"],
+  "src": [
+    "packages"
+  ],
+  "include": [
+    "packages/*/src/**"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "packages/web/src/*.tsx"
+  ],
+  "reporter": [
+    "text",
+    "json-summary",
+    "html"
+  ],
   "report-dir": "coverage"
 }
