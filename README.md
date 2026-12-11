@@ -92,6 +92,25 @@ Then in `.env` set `MCP_TRANSPORT=hosted`, `MCP_URL` to the Worker's `/mcp` URL,
 
 With OpenAI calling the Worker, all 11 eval cases pass on `gpt-6.2-sol`.
 
+### The public demo
+
+The UI and the briefing API also run together as a second Worker (`packages/agent/src/worker.ts`). It serves the React build as static assets and `/api/*` from the same Hono app as the local server. The agent uses the hosted transport against the MCP Worker, and the demo Worker verifies citations through a service binding to it. Only the fictional demo market is served.
+
+Anyone can open the page, and each briefing costs OpenAI credit, so starting one is limited (`src/site.ts`):
+
+- 3 briefings a minute per IP address (Workers rate limiting)
+- 50 briefings a day for the whole site (a Durable Object counter, reset at midnight UTC; `DAILY_BRIEFINGS` in `wrangler.jsonc`)
+- requests that fail validation get their 400 without using up either limit
+
+```sh
+cd packages/agent
+npm run deploy                                # builds the UI, then deploys https://portfolio-news-briefing.<subdomain>.workers.dev
+npx wrangler secret put MCP_TOKEN             # the MCP Worker's token
+npx wrangler secret put OPENAI_API_KEY        # use a key from a separate OpenAI project with a monthly budget
+```
+
+The Agents SDK's support for Workers is marked experimental. The demo needs `nodejs_compat`, and it opens a new MCP connection for each briefing, because a Worker can't reuse a connection across requests.
+
 ## Evals
 
 ```sh
@@ -193,3 +212,4 @@ Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 - [x] Judge sees the search snippets the agent saw, not just articles it opened
 - [x] Grade disputed figures with the judge instead of string matching
 - [x] Deploy the MCP server to Cloudflare Workers and run the evals over the hosted transport
+- [x] Public demo of the UI on Workers, with per-address and daily limits on briefings
