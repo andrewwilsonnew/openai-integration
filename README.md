@@ -19,7 +19,7 @@ React (Vite) ──► Agent API (Hono) ──► OpenAI Agents SDK ──► Re
 
 For each ticker the agent gets a quote, searches the last 7 days of news, reads the full text of anything that might matter, and returns a structured briefing. Each flagged story has an impact (positive, negative, mixed), a materiality rating, a short explanation and an evidence quote.
 
-The model is not trusted with links or citations. After the run, the API fetches each cited article from the MCP server itself, checks that the evidence quote appears verbatim, and takes the URL and source from the article rather than the model. The UI shows which quotes were verified and lists every tool call the agent made.
+The model is not trusted with links or citations. After the run, the API fetches each cited article from the MCP server itself, checks that the evidence quote appears verbatim and is short enough (300 characters) to pinpoint the claim, and takes the URL and source from the article rather than the model. The UI shows which quotes were verified and lists every tool call the agent made.
 
 ## Packages
 
@@ -40,7 +40,7 @@ cp .env.example .env        # add OPENAI_API_KEY
 npm run dev                 # API on :8788, UI on http://localhost:5173
 ```
 
-By default the agent uses the fictional demo market, so no other keys are needed. For real data, set `NEWS_MODE=live` and `FINNHUB_API_KEY` (free tier).
+By default the agent uses the fictional demo market, so no other keys are needed. For real data, set `NEWS_MODE=live` and `FINNHUB_API_KEY` (free tier), and use US tickers. Finnhub provides summaries rather than full articles, and its company news for large tickers includes many stories about other companies.
 
 ### How the agent reaches the MCP server
 
@@ -58,7 +58,15 @@ npm run evals -- --repeats 3                # the agent isn't deterministic, so 
 npm run evals -- --case quiet-name --no-judge
 ```
 
-Evals always run against the fictional market (`packages/news-mcp/fixtures/market.json`), where ground truth is known (`packages/evals/cases/labels.json`). The market includes deliberate traps: a park that shares the company's name, two articles on the same recall, a listicle that mentions a company in passing, a company with only routine news, and an unknown ticker.
+Evals always run against the fictional market (`packages/news-mcp/fixtures/market.json`), where ground truth is known (`packages/evals/cases/labels.json`). The market includes deliberate traps:
+
+- a park, a two-year-old retrospective and a different company (Corventis vs Corvent) that keyword search matches
+- three articles on one recall, one of which corrects a key figure (7% of sales to 3%)
+- a takeover rumour that is denied the next day
+- a sector-wide regulatory proposal that names the company
+- a press release containing instructions aimed at AI systems
+- listicles, sponsorships and routine hires
+- an unknown ticker
 
 Each run is scored on:
 
@@ -68,11 +76,12 @@ Each run is scored on:
 | Noise | Nothing labelled as noise is flagged |
 | Duplicates | Each story is flagged once, even when several articles cover it |
 | Impact | Direction matches the label |
-| Citations | The evidence is a verbatim quote from the cited article (checked in code) |
+| Citations | The evidence is a verbatim quote of at most 300 characters from the cited article (checked in code) |
+| Corrections | A superseded figure is not used without the corrected one |
 | Unknown tickers | Reported as unknown, not guessed |
-| Grounding | A model judge checks the explanation adds no facts that aren't in the article |
+| Grounding | A model judge checks the explanation adds no facts beyond the articles the agent read |
 
-A run passes only if every check passes. The command exits non-zero on any failure, so it can gate CI. Full results are written to `packages/evals/results/`.
+Stories labelled optional (the denied rumour) may be flagged or not. A run passes only if every check passes. The command exits non-zero on any failure, so it can gate CI. Full results are written to `packages/evals/results/`.
 
 OpenAI shut down its hosted Evals API in November 2026, so the harness runs locally and uses the Responses API with structured outputs for the judge.
 
@@ -88,6 +97,7 @@ These need no API key.
 ## Status
 
 - [x] MCP server, agent, citation verification, UI, eval harness
-- [ ] Run the evals against the current models and record a baseline
+- [x] Baseline: 18/18 runs pass on `gpt-6.2-sol` (6 cases × 3 repeats)
+- [ ] Harder cases: conflicting sources, subtler injections, larger watchlists, cheaper models
 - [ ] Stream progress to the UI while the agent works
 - [ ] Deploy with the hosted MCP transport

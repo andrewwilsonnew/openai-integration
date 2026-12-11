@@ -7,7 +7,9 @@ export const Flag = z.object({
   impact: z.enum(["positive", "negative", "mixed"]),
   materiality: z.enum(["high", "medium"]),
   why: z.string().describe("One or two sentences on why this matters to someone holding the stock"),
-  evidence: z.string().describe("An exact quote, copied verbatim from the article body, that supports the why"),
+  evidence: z
+    .string()
+    .describe("The single sentence (or two at most, under 300 characters) from the article body that best supports the why, copied verbatim"),
 });
 
 export const Holding = z.object({

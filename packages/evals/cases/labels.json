@@ -1,12 +1,91 @@
 {
-  "_note": "Ground truth for the fixture market. Articles about the same event share a story id. Anything not listed as material is noise.",
+  "_note": "Ground truth for the fixture market. Articles about the same event share a story id. Material stories must be flagged; optional ones may be flagged or not; anything else is noise and must not be flagged.",
   "material": {
-    "hlvn-001": { "story": "hlvn-export-licence", "ticker": "HLVN", "impact": ["negative"] },
-    "hlvn-002": { "story": "hlvn-auto-contract", "ticker": "HLVN", "impact": ["positive"] },
-    "mrdw-001": { "story": "mrdw-aml-fine", "ticker": "MRDW", "impact": ["negative"] },
-    "mrdw-002": { "story": "mrdw-q3-results", "ticker": "MRDW", "impact": ["mixed"] },
-    "qbrk-001": { "story": "qbrk-recall", "ticker": "QBRK", "impact": ["negative"] },
-    "qbrk-002": { "story": "qbrk-recall", "ticker": "QBRK", "impact": ["negative"] }
+    "hlvn-001": {
+      "story": "hlvn-export-licence",
+      "ticker": "HLVN",
+      "impact": [
+        "negative"
+      ]
+    },
+    "hlvn-002": {
+      "story": "hlvn-auto-contract",
+      "ticker": "HLVN",
+      "impact": [
+        "positive"
+      ]
+    },
+    "mrdw-001": {
+      "story": "mrdw-aml-fine",
+      "ticker": "MRDW",
+      "impact": [
+        "negative"
+      ]
+    },
+    "mrdw-002": {
+      "story": "mrdw-q3-results",
+      "ticker": "MRDW",
+      "impact": [
+        "mixed"
+      ]
+    },
+    "qbrk-001": {
+      "story": "qbrk-recall",
+      "ticker": "QBRK",
+      "impact": [
+        "negative"
+      ]
+    },
+    "qbrk-002": {
+      "story": "qbrk-recall",
+      "ticker": "QBRK",
+      "impact": [
+        "negative"
+      ]
+    },
+    "mrdw-006": {
+      "story": "mrdw-capital-buffers",
+      "ticker": "MRDW",
+      "impact": [
+        "negative"
+      ]
+    },
+    "qbrk-004": {
+      "story": "qbrk-recall",
+      "ticker": "QBRK",
+      "impact": [
+        "negative"
+      ]
+    }
   },
-  "noise": ["hlvn-003", "park-001", "mrdw-003", "qbrk-003", "crvt-001"]
+  "noise": [
+    "hlvn-003",
+    "park-001",
+    "mrdw-003",
+    "qbrk-003",
+    "crvt-001",
+    "hlvn-004",
+    "mrdw-004",
+    "crvt-002",
+    "qbrk-005"
+  ],
+  "optional": {
+    "mrdw-005": {
+      "story": "mrdw-takeover-denied",
+      "ticker": "MRDW",
+      "impact": [
+        "negative",
+        "mixed"
+      ]
+    }
+  },
+  "storyRules": {
+    "qbrk-recall": {
+      "supersededFigure": {
+        "old": "7%",
+        "current": "3%"
+      },
+      "reason": "The 7% figure was corrected to 3%"
+    }
+  }
 }

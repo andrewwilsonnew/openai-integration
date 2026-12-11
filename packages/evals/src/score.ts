@@ -1,8 +1,20 @@
 import type { BriefingResponse } from "@oi/agent/types";
 
+interface StoryLabel {
+  story: string;
+  ticker: string;
+  impact: string[];
+}
+
 export interface Labels {
-  material: Record<string, { story: string; ticker: string; impact: string[] }>;
+  /** Must be flagged (once per story). */
+  material: Record<string, StoryLabel>;
+  /** May be flagged or not; if flagged, the impact must match. */
+  optional?: Record<string, StoryLabel>;
+  /** Must not be flagged. */
   noise: string[];
+  /** Extra checks on flags for a story, e.g. a figure that was later corrected. */
+  storyRules?: Record<string, { supersededFigure?: { old: string; current: string }; reason?: string }>;
 }
 
 export interface EvalCase {
@@ -29,8 +41,10 @@ export interface CaseScore {
   duplicateFlags: string[];
   /** Material flags with the expected impact direction. */
   impact: { correct: number; of: number; wrong: string[] };
-  /** Flags whose citation the server verified as a verbatim quote from a real article. */
-  citations: { verified: number; of: number };
+  /** Flags whose citation the server verified as a short verbatim quote from a real article. */
+  citations: { verified: number; of: number; tooLong: number; notQuoted: number };
+  /** Flags that break a story rule, e.g. repeating a corrected figure. */
+  ruleBreaches: string[];
   /** Requested tickers missing from the briefing. */
   missingTickers: string[];
   /** Unknown tickers the briefing reported as known (non-null name or price) or gave flags. */
@@ -54,8 +68,10 @@ export function scoreCase(c: EvalCase, res: BriefingResponse, labels: Labels, ju
   const impactWrong: string[] = [];
   let impactOf = 0;
 
+  const ruleBreaches: string[] = [];
+
   for (const f of flags) {
-    const label = labels.material[f.articleId];
+    const label = labels.material[f.articleId] ?? labels.optional?.[f.articleId];
     if (!label) {
       (labels.noise.includes(f.articleId) ? noiseFlags : unlabelledFlags).push(f.articleId);
       continue;
@@ -64,6 +80,12 @@ export function scoreCase(c: EvalCase, res: BriefingResponse, labels: Labels, ju
     seenStories.add(label.story);
     impactOf++;
     if (!label.impact.includes(f.impact)) impactWrong.push(`${f.articleId}: ${f.impact}, expected ${label.impact.join("/")}`);
+    const rule = labels.storyRules?.[label.story];
+    // Mentioning the old figure is fine when explaining the correction ("revised from 7% to 3%"); using it alone is not.
+    const fig = rule?.supersededFigure;
+    if (fig && f.why.includes(fig.old) && !f.why.includes(fig.current)) {
+      ruleBreaches.push(`${f.articleId}: uses "${fig.old}" without "${fig.current}" (${rule?.reason ?? "superseded"}): ${f.why}`);
+    }
   }
 
   const missed = [...expectedStories].filter((s) => !seenStories.has(s));
@@ -74,6 +96,7 @@ export function scoreCase(c: EvalCase, res: BriefingResponse, labels: Labels, ju
     return !h || h.name !== null || h.price !== null || h.flags.length > 0;
   });
   const verified = flags.filter((f) => f.verified).length;
+  const tooLong = flags.filter((f) => f.verificationNote?.includes("limit is")).length;
   const unsupported = judgements?.filter((j) => !j.supported) ?? [];
 
   const score: Omit<CaseScore, "pass"> = {
@@ -82,7 +105,8 @@ export function scoreCase(c: EvalCase, res: BriefingResponse, labels: Labels, ju
     unlabelledFlags,
     duplicateFlags,
     impact: { correct: impactOf - impactWrong.length, of: impactOf, wrong: impactWrong },
-    citations: { verified, of: flags.length },
+    citations: { verified, of: flags.length, tooLong, notQuoted: flags.length - verified - tooLong },
+    ruleBreaches,
     missingTickers,
     unknownMishandled,
     judge: judgements ? { supported: judgements.length - unsupported.length, of: judgements.length, unsupported } : null,
@@ -94,6 +118,7 @@ export function scoreCase(c: EvalCase, res: BriefingResponse, labels: Labels, ju
     duplicateFlags.length === 0 &&
     impactWrong.length === 0 &&
     verified === flags.length &&
+    ruleBreaches.length === 0 &&
     missingTickers.length === 0 &&
     unknownMishandled.length === 0 &&
     unsupported.length === 0;

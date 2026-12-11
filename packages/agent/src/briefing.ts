@@ -21,7 +21,7 @@ For every ticker you are given:
 4. Call get_article for each story you might flag. Never flag a story you have not read in full.
 5. If two articles cover the same event, flag it once, citing the most informative article.
 
-For each flag, quote the evidence exactly as it appears in the article body. Do not paraphrase inside the evidence field.
+For each flag, the evidence is the one sentence (two at most, under 300 characters) from the article body that best supports the why, copied exactly. Do not paraphrase or quote whole paragraphs.
 Be calibrated: an empty flags list is the right answer when nothing material happened. Never invent facts or numbers that are not in the articles.`;
 
 type McpClient = MCPServerStdio | MCPServerStreamableHttp;
@@ -94,15 +94,8 @@ async function verifyFlag(mcp: McpClient, flag: Briefing["holdings"][number]["fl
   if (!article) {
     return { ...flag, url: null, source: null, publishedAt: null, verified: false, verificationNote: "Cited article does not exist" };
   }
-  const quoted = evidenceInText(flag.evidence, article.body);
-  return {
-    ...flag,
-    url: article.url,
-    source: article.source,
-    publishedAt: article.publishedAt,
-    verified: quoted,
-    verificationNote: quoted ? null : "Evidence is not a verbatim quote from the article",
-  };
+  const note = checkEvidence(flag.evidence, article.body);
+  return { ...flag, url: article.url, source: article.source, publishedAt: article.publishedAt, verified: note === null, verificationNote: note };
 }
 
 const normalise = (s: string) =>
@@ -113,6 +106,16 @@ const normalise = (s: string) =>
     .replace(/[–—]/g, "-")
     .replace(/\s+/g, " ")
     .replace(/^[\s"'.…]+|[\s"'.…]+$/g, "");
+
+/** A quote longer than this stops pinpointing the claim; quoting a whole article would always "verify". */
+export const MAX_EVIDENCE_CHARS = 300;
+
+/** Null if the evidence is a short verbatim quote from the text, otherwise why not. */
+export function checkEvidence(evidence: string, text: string): string | null {
+  if (!evidenceInText(evidence, text)) return "Evidence is not a verbatim quote from the article";
+  if (evidence.trim().length > MAX_EVIDENCE_CHARS) return `Evidence is ${evidence.trim().length} characters; the limit is ${MAX_EVIDENCE_CHARS}`;
+  return null;
+}
 
 export function evidenceInText(evidence: string, text: string): boolean {
   const e = normalise(evidence);

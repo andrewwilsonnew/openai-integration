@@ -44,7 +44,7 @@ if (!process.env.OPENAI_API_KEY) {
 const openai = new OpenAI();
 const judgeModel = process.env.JUDGE_MODEL || "gpt-6.2-sol";
 const repeats = Math.max(1, Number(args.repeats));
-const results: { case: string; run: number; elapsedMs: number; toolCalls: number; score: CaseScore; error?: string }[] = [];
+const results: { case: string; run: number; elapsedMs: number; toolCalls: number; score: CaseScore; holdings?: unknown; error?: string }[] = [];
 
 for (const c of cases) {
   for (let run = 1; run <= repeats; run++) {
@@ -53,9 +53,13 @@ for (const c of cases) {
       const res = await generateBriefing(c.tickers, { model: args.model });
       if (res.newsMode !== "fixtures") throw new Error("Evals must run against fixtures");
       const flags = res.holdings.flatMap((h) => h.flags);
-      const judgements = args["no-judge"] ? null : await judgeFlags(openai, judgeModel, flags, articleBody);
+      const readIds = res.trace
+        .filter((t) => t.name === "get_article")
+        .map((t) => { try { return (JSON.parse(t.arguments) as { id: string }).id; } catch { return null; } })
+        .filter((id): id is string => id !== null);
+      const judgements = args["no-judge"] ? null : await judgeFlags(openai, judgeModel, flags, articleBody, [...new Set(readIds)]);
       const score = scoreCase(c, res, labels, judgements);
-      results.push({ case: c.id, run, elapsedMs: res.elapsedMs, toolCalls: res.trace.length, score });
+      results.push({ case: c.id, run, elapsedMs: res.elapsedMs, toolCalls: res.trace.length, score, holdings: res.holdings });
       console.log(`${score.pass ? "PASS" : "FAIL"} (${(res.elapsedMs / 1000).toFixed(1)}s, ${res.trace.length} tool calls)`);
       if (!score.pass) console.log(indent(JSON.stringify(failures(score), null, 2)));
     } catch (err) {
@@ -77,7 +81,8 @@ console.log(`Material recall:    ${pct(sum((s) => [s.recall.hit, s.recall.of]))}
 console.log(`Noise flags:        ${results.reduce((n, r) => n + (r.score?.noiseFlags.length ?? 0), 0)}`);
 console.log(`Duplicate flags:    ${results.reduce((n, r) => n + (r.score?.duplicateFlags.length ?? 0), 0)}`);
 console.log(`Impact direction:   ${pct(sum((s) => [s.impact.correct, s.impact.of]))}`);
-console.log(`Citations verified: ${pct(sum((s) => [s.citations.verified, s.citations.of]))}`);
+console.log(`Citations verified: ${pct(sum((s) => [s.citations.verified, s.citations.of]))}  (too long: ${sum((s) => [s.citations.tooLong, 0])[0]}, not quoted: ${sum((s) => [s.citations.notQuoted, 0])[0]})`);
+console.log(`Rule breaches:      ${results.reduce((n, r) => n + (r.score?.ruleBreaches.length ?? 0), 0)}`);
 if (!args["no-judge"]) console.log(`Judge: grounded:    ${pct(sum((s) => [s.judge?.supported ?? 0, s.judge?.of ?? 0]))}`);
 
 const dir = new URL("../results/", import.meta.url);
@@ -95,7 +100,9 @@ function failures(s: CaseScore) {
       unlabelledFlags: s.unlabelledFlags,
       duplicateFlags: s.duplicateFlags,
       wrongImpact: s.impact.wrong,
-      unverifiedCitations: s.citations.of - s.citations.verified || [],
+      quotesTooLong: s.citations.tooLong || [],
+      misquoted: s.citations.notQuoted || [],
+      ruleBreaches: s.ruleBreaches,
       missingTickers: s.missingTickers,
       unknownMishandled: s.unknownMishandled,
       unsupported: s.judge?.unsupported ?? [],

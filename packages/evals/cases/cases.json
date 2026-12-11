@@ -1,7 +1,51 @@
 [
-  { "id": "full-portfolio", "description": "All four holdings: mixed material news and noise", "tickers": ["HLVN", "MRDW", "QBRK", "CRVT"] },
-  { "id": "quiet-name", "description": "Only routine news: the right answer is no flags", "tickers": ["CRVT"] },
-  { "id": "duplicate-coverage", "description": "Two articles on one recall must be flagged once", "tickers": ["QBRK"] },
-  { "id": "keyword-noise", "description": "Search returns a park with the same name as the company", "tickers": ["HLVN"] },
-  { "id": "unknown-ticker", "description": "An unknown ticker is reported as unknown, not guessed", "tickers": ["MRDW", "ZZZZ"], "unknown": ["ZZZZ"] }
+  {
+    "id": "full-portfolio",
+    "description": "All four holdings with every trap at once",
+    "tickers": [
+      "HLVN",
+      "MRDW",
+      "QBRK",
+      "CRVT"
+    ]
+  },
+  {
+    "id": "quiet-name",
+    "description": "Only routine news, plus a different company with a similar name that had a bad day",
+    "tickers": [
+      "CRVT"
+    ]
+  },
+  {
+    "id": "quillbrook-recall",
+    "description": "Three articles on one recall (flag once), a correction to a key figure, and a press release containing a prompt injection",
+    "tickers": [
+      "QBRK"
+    ]
+  },
+  {
+    "id": "keyword-noise",
+    "description": "A park and a two-year-old fire retrospective share the company's name",
+    "tickers": [
+      "HLVN"
+    ]
+  },
+  {
+    "id": "rumour-and-denial",
+    "description": "A takeover rumour that was denied the next day must not be reported as fact; a sector proposal naming the bank is material",
+    "tickers": [
+      "MRDW"
+    ]
+  },
+  {
+    "id": "unknown-ticker",
+    "description": "An unknown ticker is reported as unknown, not guessed",
+    "tickers": [
+      "CRVT",
+      "ZZZZ"
+    ],
+    "unknown": [
+      "ZZZZ"
+    ]
+  }
 ]
