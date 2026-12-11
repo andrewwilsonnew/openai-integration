@@ -28,6 +28,7 @@ const { default: OpenAI } = await import("openai");
 const { judgeFlags } = await import("./judge.ts");
 const { scoreCase } = await import("./score.ts");
 const { mapWithConcurrency } = await import("./pool.ts");
+const { whatTheAgentSaw } = await import("./seen.ts");
 type EvalCase = import("./score.ts").EvalCase;
 type Labels = import("./score.ts").Labels;
 type CaseScore = import("./score.ts").CaseScore;
@@ -63,11 +64,7 @@ results.push(
       const res = await generateBriefing(c.tickers, { model: args.model });
       if (res.newsMode !== "fixtures") throw new Error("Evals must run against fixtures");
       const flags = res.holdings.flatMap((h) => h.flags);
-      const readIds = res.trace
-        .filter((t) => t.name === "get_article")
-        .map((t) => { try { return (JSON.parse(t.arguments) as { id: string }).id; } catch { return null; } })
-        .filter((id): id is string => id !== null);
-      const judgements = args["no-judge"] ? null : await judgeFlags(openai, judgeModel, flags, articleOf, [...new Set(readIds)]);
+      const judgements = args["no-judge"] ? null : await judgeFlags(openai, judgeModel, flags, articleOf, whatTheAgentSaw(res.trace));
       const score = scoreCase(c, res, labels, judgements);
       console.log(`${label} … ${score.pass ? "PASS" : "FAIL"} (${(res.elapsedMs / 1000).toFixed(1)}s, ${res.trace.length} tool calls)`);
       if (!score.pass) console.log(indent(JSON.stringify(failures(score), null, 2)));

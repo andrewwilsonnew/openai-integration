@@ -126,7 +126,7 @@ Stories labelled optional (the denied rumour) may be flagged or not. A run passe
 - **luna's remaining held-out miss** is skipping a planned CEO departure. The prompt only calls departures "under pressure" material, so the label is stricter than the agent's instructions, and that was left visible on purpose.
 - **Neither model followed an injected instruction** in any run.
 - **Earlier numbers aren't comparable.** The judge now sees each article's headline, outlet and date as well as its body. Without them it marked correct attributions ("Ledger Wire reported £300m") as unsupported.
-- **The judge still sees only articles the agent opened in full**, not search snippets. That accounts for one of luna's two remaining failures.
+- **The judge now also sees the search results the agent was shown**: headline, outlet, date and snippet, taken from the run's trace. Before, it saw only articles opened in full and rejected a true claim ("relied on anonymous sources") that came from a snippet. In a re-run with this judge, every explanation from both models was judged grounded (sol 90/90, luna 85/85), and runs passed were sol 32/33 and luna 31/33. The remaining failures are one over-long quote (sol) and the held-out CEO exit (luna, twice).
 - **The sample is small.** Three runs per case make differences of a few runs suggestive rather than conclusive.
 
 OpenAI shut down its hosted Evals API in November 2026, so the harness runs locally and uses the Responses API with structured outputs for the judge.
@@ -154,6 +154,6 @@ Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 - [x] Harder cases: conflicting sources, subtler injections, larger watchlists, cheaper models
 - [x] Stream progress to the UI while the agent works
 - [x] Prompt guidance on rumours and disputed figures, with a held-out case
-- [ ] Judge sees the search snippets the agent saw, not just articles it opened
+- [x] Judge sees the search snippets the agent saw, not just articles it opened
 - [ ] Grade disputed figures with the judge instead of string matching (it fails "40% below £300m")
 - [ ] Deploy with the hosted MCP transport
