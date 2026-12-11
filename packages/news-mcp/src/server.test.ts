@@ -56,9 +56,9 @@ test("extra fields from a provider are stripped, so strict clients accept the re
   const fixtures = new FixtureProvider();
   const leaky: NewsProvider = {
     mode: "live",
-    getQuote: async (t) => ({ ...(await fixtures.getQuote(t))!, extra: 1 }) as never,
+    getQuote: async (t) => ({ ...(await fixtures.getQuote(t)), extra: 1 }) as never,
     searchNews: async (q, d) => (await fixtures.searchNews(q, d)).map((a) => ({ ...a, body: "full text" })),
-    getArticle: async (id) => ({ ...(await fixtures.getArticle(id))!, extra: 1 }) as never,
+    getArticle: async (id) => ({ ...(await fixtures.getArticle(id)), extra: 1 }) as never,
   };
   const mcp = createMcpHandler(() => createNewsServer(leaky));
   const http = serve({ fetch: (req) => mcp.fetch(req), port: 0 });

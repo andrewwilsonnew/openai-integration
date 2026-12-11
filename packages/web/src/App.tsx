@@ -78,14 +78,14 @@ export function App() {
           {tickers.map((t) => (
             <li key={t}>
               {t}
-              <button aria-label={`Remove ${t}`} onClick={() => setTickers(tickers.filter((x) => x !== t))}>×</button>
+              <button type="button" aria-label={`Remove ${t}`} onClick={() => setTickers(tickers.filter((x) => x !== t))}>×</button>
             </li>
           ))}
         </ul>
         <form onSubmit={addTicker}>
           <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add ticker" aria-label="Add ticker" maxLength={8} />
         </form>
-        <button className="primary" disabled={loading || tickers.length === 0} onClick={generate}>
+        <button type="button" className="primary" disabled={loading || tickers.length === 0} onClick={generate}>
           {loading ? "Reading the news…" : "Generate briefing"}
         </button>
       </section>
@@ -161,6 +161,7 @@ function Trace({ trace }: { trace: ToolCallTrace[] }) {
       <summary>Tool calls ({trace.length})</summary>
       <ol>
         {trace.map((t, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a response's trace never changes, and the same call can appear twice
           <li key={i}>
             <code>{t.name}({t.arguments})</code>
             {t.output && <pre>{t.output.length > 600 ? `${t.output.slice(0, 600)}…` : t.output}</pre>}
