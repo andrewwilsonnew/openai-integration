@@ -14,6 +14,15 @@ export interface AppOptions {
 export function createApp(provider: NewsProvider, { token, requireToken = false }: AppOptions = {}) {
   const mcp = createMcpHandler(() => createNewsServer(provider));
   const app = new Hono();
+  app.get("/", (c) =>
+    c.json({
+      name: "market-news-mcp",
+      description: "MCP server for a portfolio news briefing agent: get_quote, search_news and get_article.",
+      repo: "https://github.com/andrewwilsonnew/openai-integration",
+      mode: provider.mode,
+      routes: { "/mcp": "MCP over Streamable HTTP (bearer token required when configured)", "/health": "health check" },
+    }),
+  );
   app.get("/health", (c) => c.json({ ok: true, mode: provider.mode }));
   app.all("/mcp", async (c) => {
     if (!token) {

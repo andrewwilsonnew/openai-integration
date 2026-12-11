@@ -18,6 +18,9 @@ test("with a token, /mcp needs the matching bearer token", async () => {
   assert.equal(ok.status, 200);
   assert.match(await ok.text(), /search_news/);
   assert.equal((await app.fetch(new Request("http://mcp.test/health"))).status, 200, "health needs no token");
+  const root = await app.fetch(new Request("http://mcp.test/"));
+  assert.equal(root.status, 200, "the root describes the server without a token");
+  assert.match(await root.text(), /openai-integration/);
 });
 
 test("a deployment that requires a token refuses /mcp when none is configured", async () => {
