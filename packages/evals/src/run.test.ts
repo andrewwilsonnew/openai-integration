@@ -21,3 +21,9 @@ test("the evals CLI needs an OpenAI key", () => {
   assert.equal(res.status, 2);
   assert.match(res.stderr, /OPENAI_API_KEY is not set/);
 });
+
+test("the evals CLI rejects a count that would run nothing", () => {
+  const res = evals(["--repeats", "0"]);
+  assert.notEqual(res.status, 0);
+  assert.match(res.stderr, /--repeats must be a positive integer, got "0"/);
+});

@@ -131,7 +131,7 @@ export function scoreCase(
     const rule = labels.storyRules?.[label.story];
     // Mentioning the old figure is fine when explaining the correction ("revised from 7% to 3%"); using it alone is not.
     const fig = rule?.supersededFigure;
-    if (fig && f.why.includes(fig.old) && !f.why.includes(fig.current)) {
+    if (fig && mentions(f.why, fig.old) && !mentions(f.why, fig.current)) {
       ruleBreaches.push(`${f.articleId}: uses "${fig.old}" without "${fig.current}" (${rule?.reason ?? "superseded"}): ${f.why}`);
     }
     const groups = rule?.conflictingFigures;
@@ -140,7 +140,7 @@ export function scoreCase(
       if (!verdict) ruleBreaches.push(`${f.articleId}: disputed figure not judged`);
       else if (!verdict.fair) ruleBreaches.push(`${f.articleId}: judge says it presents one disputed figure as fact (${verdict.reason}): ${f.why}`);
     } else if (groups) {
-      const mentioned = groups.filter((spellings) => spellings.some((s) => f.why.includes(s)));
+      const mentioned = groups.filter((spellings) => spellings.some((s) => mentions(f.why, s)));
       if (mentioned.length > 0 && mentioned.length < groups.length) {
         ruleBreaches.push(`${f.articleId}: states ${mentioned.map((g) => g[0]).join(", ")} without the conflicting figure (${rule?.reason ?? "conflict"}): ${f.why}`);
       }
@@ -187,4 +187,10 @@ export function scoreCase(
     unknownMishandled.length === 0 &&
     unsupported.length === 0;
   return { ...score, pass };
+}
+
+/** Whether `text` states `figure` as a whole number: "7%" is not found in "17%" or "0.7%", nor "8%" in "18%". */
+export function mentions(text: string, figure: string): boolean {
+  const escaped = figure.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\d.,])${escaped}(?!\\w)`).test(text);
 }

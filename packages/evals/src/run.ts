@@ -11,7 +11,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
-process.env.NEWS_MODE = "fixtures"; // set before the agent loads its config; .env cannot override it
+// Set before the agent loads its config; .env cannot override them. The agent only controls the news server's
+// data when it spawns that server itself (stdio): an http or hosted server could be serving live news.
+process.env.NEWS_MODE = "fixtures";
+process.env.MCP_TRANSPORT = "stdio";
 
 const { values: args } = parseArgs({
   options: {
@@ -22,6 +25,10 @@ const { values: args } = parseArgs({
     model: { type: "string" },
   },
 });
+
+const { positiveInt } = await import("./cli.ts");
+const repeats = positiveInt("repeats", args.repeats);
+const concurrency = positiveInt("concurrency", args.concurrency);
 
 const { generateBriefing, closeMcp } = await import("@oi/agent/briefing");
 const { default: OpenAI } = await import("openai");
@@ -42,8 +49,6 @@ if (!process.env.OPENAI_API_KEY) {
 }
 
 const judgeModel = process.env.JUDGE_MODEL || "gpt-6.2-sol";
-const repeats = Math.max(1, Number(args.repeats));
-const concurrency = Number(args.concurrency);
 const started = Date.now();
 console.log(`${cases.length * repeats} runs, ${concurrency} at a time`);
 

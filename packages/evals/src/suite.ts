@@ -37,7 +37,6 @@ export async function runSuite(cases: EvalCase[], opts: SuiteOptions): Promise<R
     const label = `${c.id} #${run}`;
     try {
       const res = await generate(c.tickers, { model: opts.model });
-      if (res.newsMode !== "fixtures") throw new Error("Evals must run against fixtures");
       const flags = res.holdings.flatMap((h) => h.flags);
       const [judgements, disputes] = judge
         ? await Promise.all([

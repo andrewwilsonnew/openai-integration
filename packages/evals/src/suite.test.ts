@@ -29,11 +29,11 @@ const flag = (articleId: string, impact: VerifiedFlag["impact"]): VerifiedFlag =
   verificationNote: null,
 });
 
-const briefing = (flags: VerifiedFlag[], newsMode: BriefingResponse["newsMode"] = "fixtures"): BriefingResponse => ({
+const briefing = (flags: VerifiedFlag[]): BriefingResponse => ({
   holdings: [{ ticker: "HLVN", name: "Halvane", price: 1, changePct: 0, summary: "s", flags }],
   trace: [{ name: "get_quote", arguments: "{}", output: "{}" }],
   model: "m",
-  newsMode,
+  newsMode: "fixtures",
   mcpTransport: "stdio",
   elapsedMs: 1500,
 });
@@ -46,14 +46,14 @@ const agreeableJudge = {
 const cases: EvalCase[] = [
   { id: "good", description: "", tickers: ["HLVN"] },
   { id: "misses", description: "", tickers: ["HLVN"] },
-  { id: "live", description: "", tickers: ["HLVN"] },
+  { id: "empty", description: "", tickers: ["HLVN"] },
   { id: "crashes", description: "", tickers: ["HLVN"] },
 ];
 
 const byCase: Record<string, () => Promise<BriefingResponse>> = {
   good: async () => briefing([flag("hlvn-001", "negative"), flag("hlvn-002", "positive")]),
   misses: async () => briefing([flag("hlvn-001", "negative"), flag("hlvn-003", "negative")]),
-  live: async () => briefing([], "live"),
+  empty: async () => briefing([]),
   crashes: async () => Promise.reject(new Error("rate limited")),
 };
 
@@ -78,14 +78,14 @@ test("runSuite scores every run in case order, judging each one, and reports err
 
   assert.deepEqual(
     results.map((r) => `${r.case}#${r.run}`),
-    ["good#1", "good#2", "misses#1", "misses#2", "live#1", "live#2", "crashes#1", "crashes#2"],
+    ["good#1", "good#2", "misses#1", "misses#2", "empty#1", "empty#2", "crashes#1", "crashes#2"],
   );
   const good = results[0];
   assert.equal(good?.score?.pass, true);
   assert.equal(good?.score?.judge?.supported, 2);
   assert.equal(good?.toolCalls, 1);
   assert.equal(results[2]?.score?.pass, false);
-  assert.deepEqual(results[4]?.error, "Evals must run against fixtures");
+  assert.deepEqual(results[4]?.score?.recall.missed.length, 2, "an empty briefing misses every material story");
   assert.equal(results[6]?.score, null);
   assert.equal(results[6]?.error, "rate limited");
 
@@ -98,7 +98,7 @@ test("runSuite scores every run in case order, judging each one, and reports err
 
   const summary = summarise(results, true);
   assert.equal(summary[0], "Runs passed:        2/8");
-  assert.equal(summary[1], "Material recall:    75% (6/8)");
+  assert.equal(summary[1], "Material recall:    50% (6/12)");
   assert.equal(summary[2], "Noise flags:        2");
   assert.equal(summary.at(-1), "Judge: grounded:    100% (8/8)");
 });

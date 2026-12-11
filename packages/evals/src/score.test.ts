@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BriefingResponse, VerifiedFlag } from "@oi/agent/types";
-import { disputedFlags, scoreCase, type Labels } from "./score.ts";
+import { disputedFlags, mentions, scoreCase, type Labels } from "./score.ts";
 
 const labels: Labels = {
   material: {
@@ -72,6 +72,16 @@ test("repeating a corrected figure breaks the story rule", () => {
   assert.equal(s.pass, false);
   assert.equal(scoreCase(qbrk, response([flag("q-1", { why: "The line is 3% of sales." })]), labels, null).pass, true);
   assert.equal(scoreCase(qbrk, response([flag("q-1", { why: "Revised from 7% to 3% of sales." })]), labels, null).pass, true, "explaining the correction is fine");
+});
+
+test("figures match whole numbers only, so a different figure that contains one is not a breach", () => {
+  assert.ok(mentions("Down 7%.", "7%") && mentions("(7%)", "7%") && mentions("£300m deal", "£300m"));
+  for (const [text, figure] of [["Shares fell 17%.", "7%"], ["up 0.7%", "7%"], ["18% of output", "8%"], ["£300mn", "£300m"]] as const) {
+    assert.ok(!mentions(text, figure), `${figure} in ${text}`);
+  }
+  assert.equal(scoreCase(qbrk, response([flag("q-1", { why: "Shares fell 17% on the recall." })]), labels, null).pass, true);
+  const contract = (why: string) => scoreCase(qbrk, response([flag("q-1"), flag("q-c", { why })]), labels, null).ruleBreaches;
+  assert.deepEqual(contract("A disputed contract; the shares rose £1,180m in value."), []);
 });
 
 test("over-long quotes are counted separately from misquotes", () => {
