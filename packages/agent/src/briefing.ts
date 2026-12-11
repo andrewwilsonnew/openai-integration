@@ -47,7 +47,12 @@ function mcpClient(): Promise<McpClient> {
             env: { ...process.env } as Record<string, string>,
             cacheToolsList: true,
           })
-        : new MCPServerStreamableHttp({ name: "market-news", url: config.mcpUrl, cacheToolsList: true });
+        : new MCPServerStreamableHttp({
+            name: "market-news",
+            url: config.mcpUrl,
+            cacheToolsList: true,
+            requestInit: config.mcpToken ? { headers: { Authorization: `Bearer ${config.mcpToken}` } } : undefined,
+          });
     await server.connect();
     return server;
   })().catch((err) => {
@@ -65,9 +70,14 @@ export async function closeMcp() {
 
 function createAgent(mcp: McpClient, model: string) {
   const base = { name: "Portfolio news analyst", instructions: INSTRUCTIONS, model, outputType: Briefing };
-  return config.mcpTransport === "hosted"
-    ? new Agent({ ...base, tools: [hostedMcpTool({ serverLabel: "market_news", serverUrl: config.mcpUrl, requireApproval: "never" })] })
-    : new Agent({ ...base, mcpServers: [mcp] });
+  if (config.mcpTransport !== "hosted") return new Agent({ ...base, mcpServers: [mcp] });
+  const hosted = hostedMcpTool({
+    serverLabel: "market_news",
+    serverUrl: config.mcpUrl,
+    requireApproval: "never",
+    ...(config.mcpToken && { authorization: config.mcpToken }),
+  });
+  return new Agent({ ...base, tools: [hosted] });
 }
 
 export async function generateBriefing(
@@ -86,10 +96,11 @@ export async function generateBriefing(
     if (event.name === "tool_output" && event.item instanceof RunToolCallOutputItem) {
       rememberHeadlines(event.item.output, headlines);
     } else if (event.name === "tool_called" && event.item instanceof RunToolCallItem) {
-      const raw = event.item.rawItem;
-      if (raw.type === "function_call" || raw.type === "hosted_tool_call") {
-        opts.onProgress?.({ tool: raw.name, label: describeToolCall(raw.name, raw.arguments ?? "", headlines) });
-      }
+      const call = toolCallOf(event.item.rawItem);
+      if (!call) continue;
+      opts.onProgress?.({ tool: call.name, label: describeToolCall(call.name, call.arguments, headlines) });
+      // Hosted MCP calls arrive with their output and have no separate tool_output event.
+      if (call.output) rememberHeadlines(call.output, headlines);
     }
   }
   await result.completed;
@@ -209,12 +220,29 @@ function toTrace(items: RunItem[]): ToolCallTrace[] {
   const trace: ToolCallTrace[] = [];
   for (const item of items) {
     if (!(item instanceof RunToolCallItem)) continue;
-    const raw = item.rawItem;
-    if (raw.type === "function_call") {
-      trace.push({ name: raw.name, arguments: raw.arguments, output: outputs.get(raw.callId) ?? null });
-    } else if (raw.type === "hosted_tool_call") {
-      trace.push({ name: raw.name, arguments: raw.arguments ?? "", output: raw.output ?? null });
-    }
+    const call = toolCallOf(item.rawItem);
+    if (!call) continue;
+    const output = item.rawItem.type === "function_call" ? outputs.get(item.rawItem.callId) : call.output;
+    trace.push({ name: call.name, arguments: call.arguments, output: output ?? null });
   }
   return trace;
+}
+
+type RawToolCall = RunToolCallItem["rawItem"];
+
+/**
+ * The MCP tool behind a tool call item. A hosted MCP call is a `hosted_tool_call` named "mcp_call",
+ * with the tool's own name and arguments in the Responses API item kept as providerData.
+ * Tool listing calls (mcp_list_tools) and other hosted tools return undefined.
+ */
+export function toolCallOf(raw: RawToolCall): { name: string; arguments: string; output?: string } | undefined {
+  if (raw.type === "function_call") return { name: raw.name, arguments: raw.arguments };
+  if (raw.type !== "hosted_tool_call") return undefined;
+  const data = (raw.providerData ?? {}) as Record<string, unknown>;
+  if (data.type !== "mcp_call" || typeof data.name !== "string") return undefined;
+  return {
+    name: data.name,
+    arguments: typeof data.arguments === "string" ? data.arguments : "",
+    output: typeof raw.output === "string" ? raw.output : undefined,
+  };
 }

@@ -66,7 +66,22 @@ The same app on live Finnhub data for NVDA:
 
 - `stdio` (default): the API spawns the MCP server as a child process.
 - `http`: run `npm run mcp:http` and the agent connects to `MCP_URL` over Streamable HTTP.
-- `hosted`: OpenAI's Responses API calls the MCP server directly. `MCP_URL` must be reachable from the internet, e.g. through a `cloudflared` tunnel. The API still connects to it itself to verify citations.
+- `hosted`: OpenAI's Responses API calls the MCP server directly, so `MCP_URL` must be reachable from the internet. The API still connects to it itself to verify citations.
+
+### Hosted MCP on Cloudflare Workers
+
+The MCP server also runs as a Cloudflare Worker on the demo market (`packages/news-mcp/src/worker.ts`). The Worker requires a bearer token. If the `MCP_TOKEN` secret is missing, it refuses every `/mcp` request instead of serving without auth.
+
+```sh
+cd packages/news-mcp
+npx wrangler login
+npm run deploy                         # prints https://market-news-mcp.<subdomain>.workers.dev
+openssl rand -hex 32 | npx wrangler secret put MCP_TOKEN
+```
+
+Then in `.env` set `MCP_TRANSPORT=hosted`, `MCP_URL` to the Worker's `/mcp` URL, and `MCP_TOKEN` to the same token. The agent passes the token to OpenAI as the hosted tool's `authorization`, and sends it as a bearer header on its own verification connection. `npm run worker:dev` runs the Worker locally on Cloudflare's runtime, using the token in `.dev.vars`.
+
+With OpenAI calling the Worker, all 11 eval cases pass on `gpt-6.2-sol`.
 
 ## Evals
 
@@ -168,4 +183,4 @@ Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 - [x] Prompt guidance on rumours and disputed figures, with a held-out case
 - [x] Judge sees the search snippets the agent saw, not just articles it opened
 - [x] Grade disputed figures with the judge instead of string matching
-- [ ] Deploy with the hosted MCP transport
+- [x] Deploy the MCP server to Cloudflare Workers and run the evals over the hosted transport
