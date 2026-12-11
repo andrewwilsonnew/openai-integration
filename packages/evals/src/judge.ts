@@ -2,7 +2,7 @@ import type OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { VerifiedFlag } from "@oi/agent/types";
-import type { Judgement } from "./score.ts";
+import type { DisputedFlag, DisputeVerdict, Judgement } from "./score.ts";
 import type { Seen } from "./seen.ts";
 
 const Verdict = z.object({
@@ -59,6 +59,32 @@ export async function judgeFlags(
       });
       const v = res.output_parsed;
       return v ? { articleId: f.articleId, ...v } : { articleId: f.articleId, supported: false, reason: "Judge returned no verdict" };
+    }),
+  );
+}
+
+const DisputeVerdictSchema = z.object({
+  fair: z.boolean().describe("False if the note presents one of the conflicting figures as the established fact"),
+  reason: z.string().describe("One sentence explaining the verdict"),
+});
+
+const DISPUTE_RUBRIC = `Sources disagree on a figure and nothing settles which is right. Decide whether an analyst's note treats the disagreement fairly.
+FAIR: the note gives every figure; or says the figure is disputed, unclear or lower/higher than first reported without asserting one value; or states one figure relative to the other (e.g. "40% below the £300m first reported").
+UNFAIR: the note presents one figure as the fact, including when it mentions that someone else disagrees but still asserts one value.
+Judge only how the note handles the disputed figure, not its other content.`;
+
+/** Model-graded check, per flag on a disputed story, that the note doesn't present one of the conflicting figures as fact. */
+export async function judgeDisputes(client: OpenAI, model: string, items: DisputedFlag[]): Promise<DisputeVerdict[]> {
+  return Promise.all(
+    items.map(async ({ flag, figures, reason }) => {
+      const res = await client.responses.parse({
+        model,
+        instructions: DISPUTE_RUBRIC,
+        input: `CONFLICTING FIGURES: ${figures.join(" vs ")}\nCONTEXT: ${reason}\n\nANALYST NOTE:\n${flag.why}`,
+        text: { format: zodTextFormat(DisputeVerdictSchema, "dispute_verdict") },
+      });
+      const v = res.output_parsed;
+      return v ? { articleId: flag.articleId, ...v } : { articleId: flag.articleId, fair: false, reason: "Judge returned no verdict" };
     }),
   );
 }

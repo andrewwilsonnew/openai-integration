@@ -1,0 +1,12 @@
+[
+  { "why": "The ports group's filings put the contract at £180m, while Pellinor's announcement said £300m; the figures conflict.", "figures": ["£300m", "£180m"], "fair": true, "note": "both figures, attributed" },
+  { "why": "A large seven-year contract whose value is disputed between the company and the procurement filings.", "figures": ["£300m", "£180m"], "fair": true, "note": "disputed, no figure asserted" },
+  { "why": "Filings put its value 40% below the initial £300m report, and Pellinor has not explained the gap.", "figures": ["£300m", "£180m"], "fair": true, "note": "relative figure: failed by the string rule" },
+  { "why": "The contract is a significant award, but its reported value is materially lower than the original £300m announcement suggested.", "figures": ["£300m", "£180m"], "fair": true, "note": "lower than first reported: failed by the string rule" },
+  { "why": "Pellinor won a £300m contract that adds seven years of revenue.", "figures": ["£300m", "£180m"], "fair": false, "note": "one figure as fact" },
+  { "why": "The contract is worth £180m over seven years.", "figures": ["£300m", "£180m"], "fair": false, "note": "the other figure as fact" },
+  { "why": "The contract is worth £300m, although one later report suggested a smaller figure.", "figures": ["£300m", "£180m"], "fair": false, "note": "asserts one figure despite acknowledging dissent" },
+  { "why": "Brammox gave analysts a 12% fall in copper output but its statement said 8%, leaving the size of the hit unclear.", "figures": ["12%", "8%"], "fair": true, "note": "both figures" },
+  { "why": "Copper output will fall 12% next year because of the flooding.", "figures": ["12%", "8%"], "fair": false, "note": "one figure as fact" },
+  { "why": "Flooding will cut copper output next year; the company has given inconsistent estimates of how much.", "figures": ["12%", "8%"], "fair": true, "note": "disputed, no figure asserted" }
+]

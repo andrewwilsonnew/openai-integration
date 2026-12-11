@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BriefingResponse, VerifiedFlag } from "@oi/agent/types";
-import { scoreCase, type Labels } from "./score.ts";
+import { disputedFlags, scoreCase, type Labels } from "./score.ts";
 
 const labels: Labels = {
   material: {
@@ -93,4 +93,14 @@ test("a forbidden tool call fails the case, matched case-insensitively", () => {
   assert.equal(scoreCase(c, res, labels, null).pass, true);
   res.trace = [{ name: "search_news", arguments: '{"query":"Halvane","days":7}', output: null }];
   assert.deepEqual(scoreCase(c, res, labels, null).forbiddenCalls, ['search_news({"query":"Halvane","days":7})']);
+});
+
+test("with judge verdicts, disputed figures are graded by the judge instead of the string rule", () => {
+  const res = response([flag("q-1"), flag("q-c", { why: "Filings put it 40% below the £300m first reported." })]);
+  assert.deepEqual(disputedFlags(res, labels).map((d) => [d.flag.articleId, d.figures]), [["q-c", ["£300m", "£180m"]]]);
+  // The string rule alone would fail this note: it names £300m but not £180m.
+  assert.equal(scoreCase(qbrk, res, labels, null).ruleBreaches.length, 1);
+  assert.equal(scoreCase(qbrk, res, labels, null, [{ articleId: "q-c", fair: true, reason: "relative figure" }]).pass, true);
+  assert.equal(scoreCase(qbrk, res, labels, null, [{ articleId: "q-c", fair: false, reason: "asserts £300m" }]).ruleBreaches.length, 1);
+  assert.match(scoreCase(qbrk, res, labels, null, []).ruleBreaches[0] ?? "", /not judged/);
 });
