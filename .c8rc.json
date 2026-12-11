@@ -15,5 +15,7 @@
     "json-summary",
     "html"
   ],
-  "report-dir": "coverage"
+  "report-dir": "coverage",
+  "check-coverage": true,
+  "lines": 90
 }

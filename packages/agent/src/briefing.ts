@@ -6,6 +6,7 @@ import {
   RunToolCallOutputItem,
   hostedMcpTool,
   run,
+  type Model,
   type RunItem,
 } from "@openai/agents";
 import { fileURLToPath } from "node:url";
@@ -68,7 +69,7 @@ export async function closeMcp() {
   await (await c)?.close();
 }
 
-function createAgent(mcp: McpClient, model: string) {
+function createAgent(mcp: McpClient, model: string | Model) {
   const base = { name: "Portfolio news analyst", instructions: INSTRUCTIONS, model, outputType: Briefing };
   if (config.mcpTransport !== "hosted") return new Agent({ ...base, mcpServers: [mcp] });
   const hosted = hostedMcpTool({
@@ -82,7 +83,8 @@ function createAgent(mcp: McpClient, model: string) {
 
 export async function generateBriefing(
   tickers: string[],
-  opts: { model?: string; onProgress?: (event: ProgressEvent) => void } = {},
+  /** `model` is a model name, or a Model object (another provider, or a scripted model in tests). */
+  opts: { model?: string | Model; onProgress?: (event: ProgressEvent) => void } = {},
 ): Promise<BriefingResponse> {
   const started = Date.now();
   const model = opts.model ?? config.model;
@@ -114,7 +116,7 @@ export async function generateBriefing(
   return {
     holdings,
     trace: toTrace(result.newItems),
-    model,
+    model: typeof model === "string" ? model : "custom",
     newsMode: config.newsMode,
     mcpTransport: config.mcpTransport,
     elapsedMs: Date.now() - started,

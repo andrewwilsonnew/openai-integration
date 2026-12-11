@@ -7,7 +7,7 @@
     "stdio": "tsx src/stdio.ts",
     "http": "tsx src/http.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/*.test.ts",
+    "test": "node --import tsx --test src/*.test.ts src/providers/*.test.ts",
     "worker:dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
