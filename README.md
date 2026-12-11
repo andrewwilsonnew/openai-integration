@@ -14,6 +14,8 @@
 
 An agent that reads the news for a watchlist and tells a portfolio manager what is material, with a verified quote from the source for every claim.
 
+**Live demo: [portfolio-news-briefing.junocube.workers.dev](https://portfolio-news-briefing.junocube.workers.dev)** (the fictional demo market; limited to 3 briefings a minute per visitor and 50 a day, see [The public demo](#the-public-demo)).
+
 Built with the OpenAI Agents SDK (Responses API) calling tools on an MCP server, a React front end, and an eval suite that gates changes.
 
 ![Briefing for the four-company demo market: positive, negative and mixed stories with verified quotes, the corrected 3% recall figure, a denied takeover, and "Nothing material" for a quiet holding](docs/screenshot-demo.png)

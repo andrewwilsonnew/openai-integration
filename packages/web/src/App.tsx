@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { BriefingResponse, ProgressEvent, ToolCallTrace, VerifiedFlag, VerifiedHolding } from "@oi/agent/types";
 import { readSse } from "./sse.ts";
 
+const REPO_URL = "https://github.com/andrewwilsonnew/openai-integration";
+
 interface ServerConfig {
   model: string;
   newsMode: "fixtures" | "live";
@@ -75,6 +77,9 @@ export function App() {
         <div>
           <h1>Portfolio News Briefing</h1>
           <p className="sub">What in today's news matters to your holdings, with the evidence.</p>
+          <p className="source">
+            <a href={REPO_URL}>Source code, evals and how it works on GitHub</a>
+          </p>
         </div>
         {config && (
           <dl className="meta">
