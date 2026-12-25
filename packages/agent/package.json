@@ -11,9 +11,9 @@
     "deploy": "npm run build -w @oi/web && wrangler deploy"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.11",
-    "@openai/agents": "^0.23.2",
-    "hono": "^5.0.1",
+    "@hono/node-server": "^2.1.13",
+    "@openai/agents": "^0.25.0",
+    "hono": "^5.0.5",
     "openai": "^7.72.0",
     "zod": "^4.6.7"
   },
@@ -22,6 +22,6 @@
     "./types": "./src/types.ts"
   },
   "devDependencies": {
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.2"
   }
 }
